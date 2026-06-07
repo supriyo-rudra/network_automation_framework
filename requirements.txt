@@ -1,0 +1,11 @@
+pytest
+robotframework
+ncclient
+netmiko
+pyang
+PyYAML
+lxml
+pandas
+openpyxl
+Jinja2
+pytest-html
