@@ -1,0 +1,6 @@
+framework:
+  environment: dev
+  timeout: 30
+  retry_count: 3
+  reports_dir: reports
+  logs_dir: logs
