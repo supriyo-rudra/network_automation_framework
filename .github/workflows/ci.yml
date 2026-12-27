@@ -51,7 +51,12 @@ jobs:
         run: pyang --strict yang/telecom-interfaces.yang
 
       - name: Run Robot Framework suite
-        run: robot --outputdir reports/robot robot/tests
+        run: >
+          robot
+          --metadata "Author:Supriyo Rudra"
+          --metadata "Watermark:Supriyo Rudra"
+          --outputdir reports/robot
+          robot/tests
 
       - name: Copy compliance reports into pages folder
         if: always()
@@ -153,7 +158,7 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           MAIL_TO: ${{ secrets.MAIL_TO || secrets.NOTIFY_EMAIL || secrets.SMTP_USERNAME }}
           MAIL_FROM: ${{ secrets.MAIL_FROM || secrets.SMTP_USERNAME }}
-          MAIL_SUBJECT_PREFIX: ${{ vars.MAIL_SUBJECT_PREFIX || '[Network Automation Robot CI]' }}
+          MAIL_SUBJECT_PREFIX: ${{ vars.MAIL_SUBJECT_PREFIX || 'Network Automation Run' }}
           CI_JOB_STATUS: ${{ needs.robot-validation.result }}
           NAF_DEVICE_MODE: ${{ secrets.NAF_DEVICE_MODE || 'mock' }}
         run: python3 scripts/send_email.py

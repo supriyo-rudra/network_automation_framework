@@ -11,4 +11,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-CMD ["sh", "-c", "pyang --strict yang/telecom-interfaces.yang && robot --outputdir reports/robot robot/tests && python3 scripts/generate_email_report.py"]
+CMD ["sh", "-c", "pyang --strict yang/telecom-interfaces.yang && robot --metadata 'Author:Supriyo Rudra' --metadata 'Watermark:Supriyo Rudra' --outputdir reports/robot robot/tests && python3 scripts/generate_email_report.py"]

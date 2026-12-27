@@ -4,6 +4,5 @@ netmiko
 pyang
 PyYAML
 lxml
-pandas
 openpyxl
 Jinja2

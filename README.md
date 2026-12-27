@@ -72,4 +72,8 @@ The GitHub Actions workflow (`.github/workflows/ci.yml`) runs automatically on:
 - **Every push** to `main`
 - **Manual dispatch** via Actions → Network Automation Robot CI → Run workflow
 
-Every run emails a **detailed HTML report directly in the message body** (no zip file) with plain `report.html` and `log.html` attachments, clickable links to the live report & docs hub, full command/output/notification traces, and exact failing script `file:line`.
+Every run sends a clean, human-readable HTML summary email (no zip file) with plain `report.html` and `log.html` attachments, links to the live report & docs hub, full command/output/notification traces, and exact failing script `file:line`.
+
+---
+
+<sub>© 2026 **Supriyo Rudra** — Network Automation & NETCONF/YANG Validation Framework</sub>

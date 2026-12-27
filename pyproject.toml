@@ -1,5 +1,6 @@
 [project]
 name = "network-automation-framework"
 version = "1.0.0"
-description = "Production-grade Telecom Network Automation Framework"
+description = "Network Automation & NETCONF/YANG Validation Framework"
+authors = [{ name = "Supriyo Rudra" }]
 requires-python = ">=3.12"

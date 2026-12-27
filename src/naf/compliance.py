@@ -1,12 +1,18 @@
-"""Policy compliance validation and audit report export (CSV / Excel)."""
+"""Policy compliance validation and audit report export (CSV / Excel).
+
+Author: Supriyo Rudra
+"""
 
 from __future__ import annotations
 
+import csv
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import pandas as pd
+from openpyxl import Workbook
+
+FIELDNAMES = ("interface", "rule", "status", "detail")
 
 
 @dataclass
@@ -97,12 +103,26 @@ def evaluate_compliance(
 
 
 def export_compliance_report(findings: list[ComplianceFinding], output_path: str | Path) -> Path:
-    """Export compliance findings to CSV or Excel (.xlsx) based on file extension."""
+    """Export compliance findings to CSV or Excel (.xlsx) without heavy pandas dependency."""
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    df = pd.DataFrame([f.__dict__ for f in findings])
+
     if out.suffix.lower() == ".xlsx":
-        df.to_excel(out, index=False)
+        wb = Workbook()
+        wb.properties.creator = "Supriyo Rudra"
+        wb.properties.lastModifiedBy = "Supriyo Rudra"
+        wb.properties.title = "Network Compliance Audit Report"
+        ws = wb.active
+        ws.title = "Compliance"
+        ws.append(list(FIELDNAMES))
+        for f in findings:
+            ws.append([f.interface, f.rule, f.status, f.detail])
+        ws.oddFooter.center.text = "Supriyo Rudra | Network Automation Framework"
+        wb.save(out)
     else:
-        df.to_csv(out, index=False)
+        with out.open("w", encoding="utf-8", newline="") as fh:
+            writer = csv.DictWriter(fh, fieldnames=FIELDNAMES)
+            writer.writeheader()
+            for f in findings:
+                writer.writerow(f.__dict__)
     return out

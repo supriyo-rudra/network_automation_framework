@@ -1,14 +1,15 @@
-"""Send detailed HTML Robot Framework report via SMTP (no zip files).
+"""Send Robot Framework HTML report via SMTP (plain HTML attachments, no zip).
 
-Matches the environment/secret naming convention used in
-supriyo-rudra/hybrid-ecommerce-automation so secrets are reusable across repos:
+Author: Supriyo Rudra
+
+Environment variables:
   - SMTP_HOST (optional, default: smtp.gmail.com)
   - SMTP_PORT (optional, default: 465)
   - SMTP_USERNAME (required)
   - SMTP_PASSWORD (required)
   - MAIL_TO or NOTIFY_EMAIL (optional, defaults to SMTP_USERNAME)
   - MAIL_FROM (optional, defaults to SMTP_USERNAME)
-  - MAIL_SUBJECT_PREFIX (optional, default: [Network Automation Robot CI])
+  - MAIL_SUBJECT_PREFIX (optional, default: Network Automation Run)
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import smtplib
 from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.utils import formataddr, formatdate
 from pathlib import Path
 
 
@@ -46,31 +48,30 @@ def send_report_email(
     )
     recipients = [addr.strip() for addr in mail_to_raw.split(",") if addr.strip()]
     mail_from = os.getenv("MAIL_FROM", "").strip() or smtp_user
-    prefix = os.getenv("MAIL_SUBJECT_PREFIX", "").strip() or "[Network Automation Robot CI]"
-    status = os.getenv("CI_JOB_STATUS", "completed").upper()
-    event_name = os.getenv("GITHUB_EVENT_NAME", "local")
-    mode = os.getenv("NAF_DEVICE_MODE", "mock")
+    prefix = os.getenv("MAIL_SUBJECT_PREFIX", "").strip() or "Network Automation Run"
+    status = "Passed" if os.getenv("CI_JOB_STATUS", "").lower() == "success" else os.getenv("CI_JOB_STATUS", "Completed").title()
+    branch = os.getenv("GITHUB_REF_NAME", "main")
 
     msg = MIMEMultipart("mixed")
-    msg["From"] = mail_from
+    msg["From"] = formataddr(("Supriyo Rudra", mail_from))
     msg["To"] = ", ".join(recipients)
-    msg["Subject"] = f"{prefix} {status} - {event_name} ({mode})"
+    msg["Date"] = formatdate(localtime=True)
+    msg["Subject"] = f"{prefix} — {status} ({branch})"
 
     html_content = (
         html_body_path.read_text(encoding="utf-8")
         if html_body_path.exists()
-        else f"<p>Robot Framework CI run finished with status: <strong>{status}</strong></p>"
+        else f"<p>Hi Supriyo,<br/><br/>The latest Robot Framework run finished with status: <strong>{status}</strong>.<br/><br/>Regards,<br/>Supriyo Rudra</p>"
     )
     msg.attach(MIMEText(html_content, "html", "utf-8"))
 
-    # Attach plain HTML files directly (NO zip archive)
     for file_path in attachments:
         if file_path.exists():
             part = MIMEApplication(file_path.read_bytes(), _subtype="html")
             part.add_header("Content-Disposition", "attachment", filename=file_path.name)
             msg.attach(part)
 
-    print(f"Sending detailed HTML report email to {', '.join(recipients)} via {smtp_host}:{smtp_port} ...")
+    print(f"Sending email report to {', '.join(recipients)} via {smtp_host}:{smtp_port} ...")
     if smtp_port == 465:
         with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=30) as server:
             server.login(smtp_user, smtp_pass)
