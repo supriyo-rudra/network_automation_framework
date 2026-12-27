@@ -1,0 +1,24 @@
+<config xmlns="urn:ietf:params:xml:ns:netconf:base:1.0">
+  <interfaces xmlns="urn:naf:telecom:interfaces">
+{%- for iface in interfaces %}
+    <interface{% if iface.operation is defined and iface.operation %} xmlns:nc="urn:ietf:params:xml:ns:netconf:base:1.0" nc:operation="{{ iface.operation }}"{% endif %}>
+      <name>{{ iface.name }}</name>
+      {%- if iface.description is defined and iface.description is not none %}
+      <description>{{ iface.description }}</description>
+      {%- endif %}
+      {%- if iface.enabled is defined %}
+      <enabled>{{ "true" if iface.enabled else "false" }}</enabled>
+      {%- endif %}
+      {%- if iface.mtu is defined and iface.mtu is not none %}
+      <mtu>{{ iface.mtu }}</mtu>
+      {%- endif %}
+      {%- if iface.ipv4_address is defined and iface.ipv4_address %}
+      <ipv4-address>{{ iface.ipv4_address }}</ipv4-address>
+      {%- endif %}
+      {%- if iface.vlan_id is defined and iface.vlan_id is not none %}
+      <vlan-id>{{ iface.vlan_id }}</vlan-id>
+      {%- endif %}
+    </interface>
+{%- endfor %}
+  </interfaces>
+</config>

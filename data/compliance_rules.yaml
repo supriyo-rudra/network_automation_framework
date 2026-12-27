@@ -1,0 +1,11 @@
+rules:
+  require_description: true
+  allowed_mtu_range:
+    min: 1500
+    max: 9216
+  uplink_prefixes:
+    - "UPLINK-"
+  require_uplinks_enabled: true
+  uplink_min_mtu: 9000
+  reserved_vlan_ids:
+    - 1
