@@ -119,3 +119,31 @@ export NAF_DEVICE_USERNAME=admin
 export NAF_DEVICE_PASSWORD=your_password
 export NAF_NETCONF_PORT=830
 ```
+
+## CI/CD, Nightly Pipeline & Reports
+
+The GitHub Actions workflow (`.github/workflows/ci.yml`) runs automatically on:
+- Every push and pull request to `main` / `master`
+- **Nightly schedule:** `30 18 * * *` (**12:00 AM IST / 18:30 UTC daily**)
+- Manual trigger via **Actions → Network Automation CI → Run workflow**
+
+### Viewing Reports
+1. Open the **Actions** tab on GitHub and click any workflow run.
+2. Check the **Summary** table directly on the run page for quick pass/fail results.
+3. Scroll to **Artifacts** and download **`network-automation-reports`** (kept for 30 days). Unzip it to open:
+   - `pytest_report.html` — self-contained Pytest HTML report
+   - `robot/report.html` & `robot/log.html` — Robot Framework report and detailed execution log
+   - `compliance_robot.csv` — policy compliance audit table
+   - `pytest_junit.xml` — JUnit XML results
+
+### Email Notifications After Each Run
+To receive an HTML summary email with attached reports (`pytest_report.html`, `robot/report.html`, `compliance_robot.csv`) after every CI run:
+
+1. Enable 2-Step Verification on your Gmail account and generate an **App Password**.
+2. In GitHub, go to **Settings → Secrets and variables → Actions → New repository secret** and add:
+   - `SMTP_USERNAME` — your Gmail address (e.g. `you@gmail.com`)
+   - `SMTP_PASSWORD` — the 16-character Gmail App Password
+   - `NOTIFY_EMAIL` *(optional)* — recipient email address (defaults to `SMTP_USERNAME` if omitted)
+
+If these secrets are not set yet, the email step skips cleanly with a notice so CI stays green.
+

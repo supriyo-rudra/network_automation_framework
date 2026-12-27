@@ -5,11 +5,18 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+  schedule:
+    # Runs every night at 12:00 AM IST (18:30 UTC)
+    - cron: "30 18 * * *"
   workflow_dispatch:
 
 jobs:
   validate-and-test:
     runs-on: ubuntu-latest
+    env:
+      SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
 
     steps:
       - name: Checkout repository
@@ -27,13 +34,38 @@ jobs:
           pip install -r requirements.txt
 
       - name: Validate YANG schema with pyang
+        id: yang
         run: pyang --strict yang/telecom-interfaces.yang
 
       - name: Run Pytest suite with HTML report
-        run: pytest --html=reports/pytest_report.html --self-contained-html
+        id: pytest
+        run: pytest --html=reports/pytest_report.html --self-contained-html --junitxml=reports/pytest_junit.xml
 
       - name: Run Robot Framework suite
+        id: robot
+        if: ${{ !cancelled() }}
         run: robot --outputdir reports/robot robot/tests
+
+      - name: Write GitHub Step Summary
+        if: always()
+        run: |
+          {
+            echo "## Network Automation Test Summary"
+            echo ""
+            echo "| Check | Status |"
+            echo "|---|---|"
+            echo "| YANG Validation (\`pyang --strict\`) | \`${{ steps.yang.outcome }}\` |"
+            echo "| Pytest Suite | \`${{ steps.pytest.outcome }}\` |"
+            echo "| Robot Framework Suite | \`${{ steps.robot.outcome }}\` |"
+            echo ""
+            echo "**Trigger:** \`${{ github.event_name }}\` | **Branch:** \`${{ github.ref_name }}\`"
+            echo ""
+            echo "### How to view full HTML reports"
+            echo "Download the **\`network-automation-reports\`** artifact at the bottom of this workflow run page and open:"
+            echo "- \`pytest_report.html\` (Pytest HTML report)"
+            echo "- \`robot/report.html\` and \`robot/log.html\` (Robot Framework reports)"
+            echo "- \`compliance_robot.csv\` (Compliance audit report)"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload test reports
         if: always()
@@ -41,3 +73,42 @@ jobs:
         with:
           name: network-automation-reports
           path: reports/
+          retention-days: 30
+
+      - name: Check email notification configuration
+        id: email_cfg
+        if: always()
+        run: |
+          if [ -n "$SMTP_USERNAME" ] && [ -n "$SMTP_PASSWORD" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Email notification skipped. Add SMTP_USERNAME, SMTP_PASSWORD (and optional NOTIFY_EMAIL) in repository Settings > Secrets and variables > Actions."
+          fi
+
+      - name: Send email report
+        if: always() && steps.email_cfg.outputs.configured == 'true'
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.SMTP_USERNAME }}
+          password: ${{ secrets.SMTP_PASSWORD }}
+          subject: "[Network Automation CI] ${{ job.status }} - ${{ github.repository }} (${{ github.event_name }})"
+          to: ${{ secrets.NOTIFY_EMAIL || secrets.SMTP_USERNAME }}
+          from: "Network Automation CI <${{ secrets.SMTP_USERNAME }}>"
+          html_body: |
+            <h2>Network Automation CI Run: ${{ job.status }}</h2>
+            <p><strong>Repository:</strong> ${{ github.repository }}</p>
+            <p><strong>Branch:</strong> ${{ github.ref_name }}</p>
+            <p><strong>Trigger:</strong> ${{ github.event_name }}</p>
+            <table border="1" cellpadding="6" cellspacing="0">
+              <tr><th>Stage</th><th>Outcome</th></tr>
+              <tr><td>YANG Validation (pyang --strict)</td><td>${{ steps.yang.outcome }}</td></tr>
+              <tr><td>Pytest Suite</td><td>${{ steps.pytest.outcome }}</td></tr>
+              <tr><td>Robot Framework Suite</td><td>${{ steps.robot.outcome }}</td></tr>
+            </table>
+            <p><a href="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}">View full run &amp; download HTML/Robot/CSV reports</a></p>
+          attachments: reports/pytest_report.html,reports/robot/report.html,reports/compliance_robot.csv
+          ignore_cert: false
