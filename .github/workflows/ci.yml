@@ -11,10 +11,17 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-${{ github.ref }}"
+  cancel-in-progress: false
 
 jobs:
   robot-validation:
+    name: Robot Framework NETCONF/YANG Validation
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: src
@@ -23,9 +30,7 @@ jobs:
       NAF_DEVICE_USERNAME: ${{ secrets.NAF_DEVICE_USERNAME }}
       NAF_DEVICE_PASSWORD: ${{ secrets.NAF_DEVICE_PASSWORD }}
       NAF_NETCONF_PORT: ${{ secrets.NAF_NETCONF_PORT || '830' }}
-      SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
-      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
-      NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+      PAGES_BASE_URL: ${{ vars.PAGES_BASE_URL || 'https://supriyo-rudra.github.io/network_automation_framework' }}
 
     steps:
       - name: Checkout repository
@@ -43,14 +48,12 @@ jobs:
           pip install -r requirements.txt
 
       - name: Validate YANG schema with pyang
-        id: yang
         run: pyang --strict yang/telecom-interfaces.yang
 
       - name: Run Robot Framework suite
-        id: robot
         run: robot --outputdir reports/robot robot/tests
 
-      - name: Copy compliance reports into pages directory
+      - name: Copy compliance reports into pages folder
         if: always()
         run: |
           cp -f reports/compliance_robot.csv reports/robot/ 2>/dev/null || true
@@ -64,51 +67,81 @@ jobs:
         if: always()
         run: cat reports/github_step_summary.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Publish HTML reports to GitHub Pages (direct clickable links)
-        if: always() && github.event_name != 'pull_request'
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: reports/robot
-          publish_branch: gh-pages
-          force_orphan: true
-
-      - name: Upload Robot HTML reports as artifacts (30 days)
+      - name: Upload Robot HTML reports artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: robot-html-reports
-          path: |
-            reports/robot/report.html
-            reports/robot/log.html
-            reports/robot/output.xml
-            reports/robot/index.html
-            reports/email_body.html
+          overwrite: true
           retention-days: 30
+          path: |
+            reports/robot
+            reports/email_body.html
 
-      - name: Check email notification configuration
-        id: email_cfg
-        if: always()
-        run: |
-          if [ -n "$SMTP_USERNAME" ] && [ -n "$SMTP_PASSWORD" ]; then
-            echo "configured=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Email notification skipped. Add SMTP_USERNAME, SMTP_PASSWORD (and optional NOTIFY_EMAIL) in Settings > Secrets and variables > Actions."
-          fi
-
-      - name: Send detailed HTML email report (no zip)
-        if: always() && steps.email_cfg.outputs.configured == 'true'
-        uses: dawidd6/action-send-mail@v3
+  build-report:
+    name: Build Reports Hub
+    needs: [robot-validation]
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Robot report artifact
+        uses: actions/download-artifact@v4
         with:
-          server_address: smtp.gmail.com
-          server_port: 465
-          secure: true
-          username: ${{ secrets.SMTP_USERNAME }}
-          password: ${{ secrets.SMTP_PASSWORD }}
-          subject: "[Network Automation Robot CI] ${{ job.status }} - ${{ github.event_name }} (${{ env.NAF_DEVICE_MODE }})"
-          to: ${{ secrets.NOTIFY_EMAIL || secrets.SMTP_USERNAME }}
-          from: "Network Automation CI <${{ secrets.SMTP_USERNAME }}>"
-          html_body: file://reports/email_body.html
-          attachments: reports/robot/report.html,reports/robot/log.html
-          ignore_cert: false
+          name: robot-html-reports
+          path: public
+
+      - name: Prepare GitHub Pages directory
+        run: |
+          if [ -d public/robot ]; then
+            cp -rf public/robot/* public/
+            rm -rf public/robot
+          fi
+          ls -la public/
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy-pages:
+    name: Deploy to GitHub Pages
+    needs: [build-report]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  notify-email:
+    name: Send Detailed HTML Email Report
+    needs: [robot-validation]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Robot report artifact
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: robot-html-reports
+          path: reports
+
+      - name: Send detailed HTML email (no zip)
+        env:
+          SMTP_HOST: ${{ vars.SMTP_HOST || 'smtp.gmail.com' }}
+          SMTP_PORT: ${{ vars.SMTP_PORT || '465' }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO || secrets.NOTIFY_EMAIL || secrets.SMTP_USERNAME }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM || secrets.SMTP_USERNAME }}
+          MAIL_SUBJECT_PREFIX: ${{ vars.MAIL_SUBJECT_PREFIX || '[Network Automation Robot CI]' }}
+          CI_JOB_STATUS: ${{ needs.robot-validation.result }}
+          NAF_DEVICE_MODE: ${{ secrets.NAF_DEVICE_MODE || 'mock' }}
+        run: python3 scripts/send_email.py

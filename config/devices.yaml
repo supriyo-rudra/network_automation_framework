@@ -1,8 +1,40 @@
+# Active device settings used by src/naf/netconf_client.py.
+# Credentials can always be overridden via environment variables:
+#   NAF_DEVICE_MODE, NAF_DEVICE_HOST, NAF_DEVICE_USERNAME,
+#   NAF_DEVICE_PASSWORD, NAF_NETCONF_PORT, NAF_SSH_PORT
 device:
-  mode: "mock"
-  host: ""
-  username: ""
-  password: ""
+  mode: "mock" # Switch to "live" when active sandbox credentials are provided
+  host: "devnetsandboxiosxec8k.cisco.com"
+  username: "" # Set via NAF_DEVICE_USERNAME (per-session sandbox credential)
+  password: "" # Set via NAF_DEVICE_PASSWORD (per-session sandbox credential)
   netconf_port: "830"
   ssh_port: "22"
 
+# Reference public Cisco DevNet Always-On Sandboxes (https://developer.cisco.com/sandbox)
+# Note: Cisco generates unique expiring credentials when you launch a sandbox session.
+sandboxes:
+  catalyst_8000v_iosxe:
+    name: "Cisco Catalyst 8000v Always On (IOS XE 17.12+)"
+    host: "devnetsandboxiosxec8k.cisco.com"
+    netconf_port: 830
+    ssh_port: 22
+    restconf_port: 443
+    vpn_required: false
+    portal_url: "https://developer.cisco.com/sandbox/detail/Cat8k-Always-On"
+
+  nexus_9000v_nxos:
+    name: "Cisco NX-OS Always On (Nexus 9000v)"
+    host: "sbx-nxos-mgmt.cisco.com"
+    netconf_port: 830
+    ssh_port: 22
+    restconf_port: 443
+    vpn_required: false
+    portal_url: "https://developer.cisco.com/sandbox/detail/nxos-always-on"
+
+  iosxr_always_on:
+    name: "Cisco IOS XR Always On"
+    host: "" # Provided in Quick Access tab after launching the sandbox
+    netconf_port: 830
+    ssh_port: 22
+    vpn_required: false
+    portal_url: "https://developer.cisco.com/sandbox/detail/iosxr-always-on-public"
