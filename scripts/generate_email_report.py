@@ -37,7 +37,10 @@ def _collect_keyword_trace(keywords: Any, test_failed: bool, parent_kw: str = ""
         # Robot Framework 7+ stores Message objects directly inside .body
         if hasattr(item, "message") and hasattr(item, "level") and not hasattr(item, "body"):
             text = (item.message or "").strip()
-            if text and (text.startswith(("COMMAND:", "OUTPUT:", "PAYLOAD:")) or item.level in {"FAIL", "ERROR"}):
+            if text and (
+                text.startswith(("COMMAND:", "OUTPUT:", "PAYLOAD:", "NOTIFICATION:", "GET RETRIEVAL:"))
+                or item.level in {"FAIL", "ERROR"}
+            ):
                 logs.append(
                     {
                         "keyword": parent_kw or "step",
@@ -50,7 +53,10 @@ def _collect_keyword_trace(keywords: Any, test_failed: bool, parent_kw: str = ""
         kw_name = getattr(item, "name", parent_kw or "step")
         for msg in getattr(item, "messages", []):
             text = (msg.message or "").strip()
-            if text and (text.startswith(("COMMAND:", "OUTPUT:", "PAYLOAD:")) or msg.level in {"FAIL", "ERROR"}):
+            if text and (
+                text.startswith(("COMMAND:", "OUTPUT:", "PAYLOAD:", "NOTIFICATION:", "GET RETRIEVAL:"))
+                or msg.level in {"FAIL", "ERROR"}
+            ):
                 logs.append(
                     {
                         "keyword": kw_name,
@@ -169,9 +175,18 @@ def build_email_html(
         # Detailed command & output trace per test
         log_blocks = []
         for entry in t["logs"]:
-            color = "#991b1b" if entry["level"] in {"FAIL", "ERROR"} else "#111827"
-            bg = "#fef2f2" if entry["level"] in {"FAIL", "ERROR"} else "#f9fafb"
-            msg_html = html.escape(entry["message"][:2000])
+            msg_text = entry["message"]
+            if entry["level"] in {"FAIL", "ERROR"}:
+                color, bg = "#991b1b", "#fef2f2"
+            elif msg_text.startswith("NOTIFICATION:"):
+                color, bg = "#92400e", "#fffbeb"
+            elif msg_text.startswith("GET RETRIEVAL:"):
+                color, bg = "#0f766e", "#f0fdfa"
+            elif msg_text.startswith("COMMAND:"):
+                color, bg = "#1d4ed8", "#eff6ff"
+            else:
+                color, bg = "#111827", "#f9fafb"
+            msg_html = html.escape(msg_text[:2000])
             log_blocks.append(
                 f"<div style='margin:6px 0;padding:8px;background:{bg};border-left:3px solid {color};font-family:monospace;font-size:12px;white-space:pre-wrap;word-break:break-word;'>"
                 f"<strong>[{html.escape(entry['level'])}] {html.escape(entry['keyword'])}</strong>\n{msg_html}</div>"

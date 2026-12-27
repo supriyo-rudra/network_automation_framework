@@ -72,31 +72,79 @@ class NetconfClient:
         xml_str = self._session.get_config(source="running").data_xml
         return _parse_interfaces_xml(xml_str)
 
-    def get_config_xml(self, source: str = "running") -> str:
-        """Retrieve NETCONF config XML from the target datastore."""
+    def get_running_interface(self, name: str) -> dict[str, Any] | None:
+        """Retrieve a single running interface by name, or None if absent."""
         self._require_session()
         if self.mode == "mock":
-            return self._session.get_config_xml(source=source)
+            return self._session.get_interface(name, source="running")
+        for iface in self.get_running_interfaces():
+            if iface.get("name") == name:
+                return iface
+        return None
+
+    def get_config_xml(self, source: str = "running", interface_name: str | None = None) -> str:
+        """Retrieve NETCONF config XML from the target datastore (optionally filtered to one interface)."""
+        self._require_session()
+        if self.mode == "mock":
+            return self._session.get_config_xml(source=source, interface_name=interface_name)
+        if interface_name:
+            flt = (
+                f'<interfaces xmlns="{TELECOM_NS}">'
+                f"<interface><name>{interface_name}</name></interface>"
+                f"</interfaces>"
+            )
+            return self._session.get_config(source=source, filter=("subtree", flt)).data_xml
         return self._session.get_config(source=source).data_xml
 
-    def apply_config(self, config_xml: str, commit: bool = True) -> None:
-        """Push NETCONF edit-config XML to candidate datastore and optionally commit."""
+    def apply_config(
+        self,
+        config_xml: str,
+        commit: bool = True,
+        default_operation: str = "merge",
+    ) -> dict[str, Any]:
+        """Push NETCONF edit-config XML to candidate datastore and optionally commit.
+
+        Returns a dict containing ``rpc_reply`` and ``notifications``.
+        """
         self._require_session()
-        self._session.edit_config(target="candidate", config=config_xml) if self.mode == "live" else self._session.edit_config(config_xml, target="candidate")
+        if self.mode == "live":
+            reply = self._session.edit_config(
+                target="candidate",
+                config=config_xml,
+                default_operation=default_operation,
+            )
+            if commit:
+                self._session.validate(source="candidate")
+                self._session.commit()
+            return {"rpc_reply": str(reply), "notifications": []}
+
+        result = self._session.edit_config(
+            config_xml,
+            target="candidate",
+            default_operation=default_operation,
+        )
         if commit:
             self._session.validate(source="candidate")
             self._session.commit()
+        return result
 
-    def discard_changes(self) -> None:
-        self._require_session()
-        self._session.discard_changes()
-
-    def rollback(self) -> None:
+    def get_notifications(self, clear: bool = False) -> list[dict[str, Any]]:
+        """Return emitted NETCONF config-change notifications (mock mode)."""
         self._require_session()
         if self.mode == "mock":
-            self._session.rollback()
-        else:
-            raise NotImplementedError("Rollback RPC requires vendor-specific implementation in live mode.")
+            return self._session.get_notifications(clear=clear)
+        return []
+
+    def discard_changes(self) -> str:
+        self._require_session()
+        res = self._session.discard_changes()
+        return str(res)
+
+    def rollback(self) -> str:
+        self._require_session()
+        if self.mode == "mock":
+            return self._session.rollback()
+        raise NotImplementedError("Rollback RPC requires vendor-specific implementation in live mode.")
 
     def get_capabilities(self) -> list[str]:
         """Return server NETCONF capabilities (live device or simulated RFC capabilities)."""
@@ -107,10 +155,15 @@ class NetconfClient:
                 "urn:ietf:params:netconf:base:1.1",
                 "urn:ietf:params:netconf:capability:candidate:1.0",
                 "urn:ietf:params:netconf:capability:validate:1.1",
+                "urn:ietf:params:netconf:capability:notification:1.0",
                 "urn:ietf:params:netconf:capability:rollback-on-error:1.0",
                 TELECOM_NS,
             ]
         return sorted(str(cap) for cap in self._session.server_capabilities)
+
+    @property
+    def mock_session(self) -> MockNetconfSession | None:
+        return self._session if self.mode == "mock" else None
 
     def _require_session(self) -> None:
         if self._session is None:
