@@ -1,6 +1,8 @@
 device:
+  mode: "mock"
   host: ""
   username: ""
   password: ""
   netconf_port: "830"
   ssh_port: "22"
+
