@@ -230,6 +230,7 @@ def build_email_html(
       <div style="margin:16px 0 24px;">
         <a href="{report_url}" style="display:inline-block;margin:4px 8px 4px 0;padding:10px 16px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:6px;font-size:13px;font-weight:bold;">Open Detailed Report (report.html)</a>
         <a href="{log_url}" style="display:inline-block;margin:4px 8px 4px 0;padding:10px 16px;background:#0f766e;color:#ffffff;text-decoration:none;border-radius:6px;font-size:13px;font-weight:bold;">Open Execution Logs (log.html)</a>
+        <a href="{pages_base}/docs/" style="display:inline-block;margin:4px 8px 4px 0;padding:10px 16px;background:#4f46e5;color:#ffffff;text-decoration:none;border-radius:6px;font-size:13px;font-weight:bold;">Open Documentation Hub</a>
         <a href="{run_url}" style="display:inline-block;margin:4px 0;padding:10px 16px;background:#374151;color:#ffffff;text-decoration:none;border-radius:6px;font-size:13px;font-weight:bold;">View GitHub Actions Run</a>
       </div>
 

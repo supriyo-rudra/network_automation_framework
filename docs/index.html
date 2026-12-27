@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Network Automation Framework — Documentation Hub</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="brand">Network Automation Docs</div>
+      <div class="brand-sub">Robot Framework • NETCONF • YANG • CLI</div>
+
+      <div class="nav-section">Documentation Pages</div>
+      <a href="index.html" class="active">🏠 Overview &amp; Test Matrix</a>
+      <a href="yang-validation.html">📐 YANG Schema &amp; Ranges</a>
+      <a href="netconf-operations.html">🔄 NETCONF Operations (CRUD+)</a>
+      <a href="cli-and-inventory.html">💻 CLI &amp; Hardware Inventory</a>
+      <a href="compliance-and-ranges.html">🛡️ Compliance Policy &amp; Ranges</a>
+      <a href="cicd-and-reports.html">🚀 CI/CD, Nightly &amp; Reports</a>
+
+      <div class="nav-section">Live Links</div>
+      <a href="../report.html">📊 Latest Robot Report</a>
+      <a href="../log.html">🧾 Execution Logs (log.html)</a>
+      <a href="https://github.com/supriyo-rudra/network_automation_framework" target="_blank">🔗 GitHub Repository</a>
+    </nav>
+
+    <main class="content">
+      <div class="breadcrumb">Network Automation Framework / <strong>Overview</strong></div>
+      <h1>Validation &amp; Specification Documentation</h1>
+      <p class="lead">
+        Complete Confluence-style reference describing every test case, NETCONF/YANG operation, CLI command,
+        hardware check, policy rule, and exact validation range enforced by
+        <strong>supriyo-rudra/network_automation_framework</strong>.
+      </p>
+
+      <div class="stats">
+        <div class="stat"><div class="stat-num">4</div><div class="stat-label">Robot Suites</div></div>
+        <div class="stat"><div class="stat-num">28</div><div class="stat-label">Automated Tests</div></div>
+        <div class="stat"><div class="stat-num">5</div><div class="stat-label">NETCONF Edit Ops</div></div>
+        <div class="stat"><div class="stat-num">12 AM</div><div class="stat-label">Daily IST Run</div></div>
+      </div>
+
+      <h2>Browse by Functionality</h2>
+      <div class="grid">
+        <a class="tile" href="yang-validation.html">
+          <div class="tile-title">YANG Schema &amp; Ranges</div>
+          <div class="tile-desc">5 tests covering <code>pyang --strict</code>, XML rendering, MTU 68–9216, VLAN 1–4094, IPv4 CIDR, and negative cases.</div>
+        </a>
+        <a class="tile" href="netconf-operations.html">
+          <div class="tile-title">NETCONF Operations</div>
+          <div class="tile-desc">13 tests for <code>create</code>, <code>merge</code>, <code>replace</code>, <code>delete</code>, <code>remove</code>, notifications, rollback, and GET validation.</div>
+        </a>
+        <a class="tile" href="cli-and-inventory.html">
+          <div class="tile-title">CLI &amp; Hardware Inventory</div>
+          <div class="tile-desc">8 tests covering <code>show version</code>, line cards/SFPs, VLANs, OSPF/BGP neighbors, and cross-protocol sync.</div>
+        </a>
+        <a class="tile" href="compliance-and-ranges.html">
+          <div class="tile-title">Compliance Policy &amp; Ranges</div>
+          <div class="tile-desc">2 tests enforcing uplink MTU &ge; 9000, allowed MTU 1500–9216, reserved VLAN 1, descriptions, and CSV/Excel exports.</div>
+        </a>
+        <a class="tile" href="cicd-and-reports.html">
+          <div class="tile-title">CI/CD, Nightly &amp; Email Reports</div>
+          <div class="tile-desc">PR &amp; push triggers, daily 12:00 AM IST cron, GitHub Pages deploy, DevNet sandboxes, and HTML email reports.</div>
+        </a>
+      </div>
+
+      <div class="card">
+        <h2>End-to-End Validation Flow</h2>
+        <pre>YAML Desired State + Policy Rules
+        │
+        ▼
+Jinja2 Template Renderer (cached Environment)
+        │
+        ▼
+NETCONF XML Validator (yang/telecom-interfaces.yang + pyang --strict)
+        │
+        ▼
+Robot Framework (4 suites, 28 tests)
+   ├── NETCONF Client (Mock Datastore / live ncclient)
+   │      ├── Operations: create | merge | replace | delete | remove
+   │      ├── RFC 6470 &lt;netconf-config-change&gt; Notification
+   │      └── Mandatory Post-Edit &lt;get-config&gt; Validation
+   └── CLI Client (Shared Datastore / live netmiko)
+          ├── show version / inventory / ip interface brief / vlan brief
+          ├── show ip ospf neighbor / ip bgp summary
+          └── Cross-Protocol Consistency (CLI ↔ NETCONF)
+        │
+        ▼
+Reports Hub (GitHub Pages) + Direct HTML Email (No Zip) + CSV/XLSX Audit</pre>
+      </div>
+
+      <div class="card">
+        <h2>Complete Test Suite Summary</h2>
+        <table>
+          <thead>
+            <tr><th>Suite File</th><th>Tests</th><th>Scope</th><th>Doc Page</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>robot/tests/01_yang_validation.robot</code></td><td>5</td><td>YANG 1.1 syntax, Jinja2 rendering, negative MTU/VLAN/IPv4 checks</td><td><a href="yang-validation.html">Open &rarr;</a></td></tr>
+            <tr><td><code>robot/tests/02_netconf_operations.robot</code></td><td>13</td><td>Capabilities, baseline drift, <code>create/merge/replace/delete/remove</code>, errors, discard, rollback</td><td><a href="netconf-operations.html">Open &rarr;</a></td></tr>
+            <tr><td><code>robot/tests/03_cli_and_cross_protocol.robot</code></td><td>8</td><td>System info, hardware cards, interfaces, VLANs, OSPF, BGP, CLI ↔ NETCONF</td><td><a href="cli-and-inventory.html">Open &rarr;</a></td></tr>
+            <tr><td><code>robot/tests/04_compliance_and_reports.robot</code></td><td>2</td><td>Policy compliance rules &amp; CSV/Excel audit report export</td><td><a href="compliance-and-ranges.html">Open &rarr;</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="footer">
+        Maintained by <strong>Supriyo Rudra</strong> • Automated nightly run every day at <strong>12:00 AM IST (18:30 UTC)</strong>.
+      </div>
+    </main>
+  </div>
+</body>
+</html>

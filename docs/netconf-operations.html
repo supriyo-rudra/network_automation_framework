@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NETCONF Operations — Network Automation Docs</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="brand">Network Automation Docs</div>
+      <div class="brand-sub">Robot Framework • NETCONF • YANG • CLI</div>
+
+      <div class="nav-section">Documentation Pages</div>
+      <a href="index.html">🏠 Overview &amp; Test Matrix</a>
+      <a href="yang-validation.html">📐 YANG Schema &amp; Ranges</a>
+      <a href="netconf-operations.html" class="active">🔄 NETCONF Operations (CRUD+)</a>
+      <a href="cli-and-inventory.html">💻 CLI &amp; Hardware Inventory</a>
+      <a href="compliance-and-ranges.html">🛡️ Compliance Policy &amp; Ranges</a>
+      <a href="cicd-and-reports.html">🚀 CI/CD, Nightly &amp; Reports</a>
+
+      <div class="nav-section">Live Links</div>
+      <a href="../report.html">📊 Latest Robot Report</a>
+      <a href="../log.html">🧾 Execution Logs (log.html)</a>
+      <a href="https://github.com/supriyo-rudra/network_automation_framework" target="_blank">🔗 GitHub Repository</a>
+    </nav>
+
+    <main class="content">
+      <div class="breadcrumb"><a href="index.html">Overview</a> / <strong>NETCONF Operations</strong></div>
+      <h1>RFC 6241 NETCONF Operations &amp; Notifications</h1>
+      <p class="lead">
+        Suite: <code>robot/tests/02_netconf_operations.robot</code> • Client: <code>src/naf/netconf_client.py</code> &amp; <code>src/naf/mock_netconf.py</code>
+      </p>
+
+      <div class="card">
+        <h2>Supported Edit Operations (<code>nc:operation</code>)</h2>
+        <table>
+          <thead>
+            <tr><th>Operation</th><th>If Exists</th><th>If Missing</th><th>Field Behavior</th><th>Notification Emitted</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>create</code></td><td><span class="badge b-err">rpc-error: data-exists</span></td><td>Creates new entry</td><td>All supplied fields written</td><td><code>&lt;netconf-config-change&gt;</code> op=<code>create</code></td></tr>
+            <tr><td><code>merge</code></td><td>Updates supplied fields</td><td>Creates new entry</td><td>Untouched fields preserved</td><td><code>&lt;netconf-config-change&gt;</code> op=<code>merge</code></td></tr>
+            <tr><td><code>replace</code></td><td>Replaces whole entry</td><td>Creates new entry</td><td>Omitted fields <strong>cleared</strong></td><td><code>&lt;netconf-config-change&gt;</code> op=<code>replace</code></td></tr>
+            <tr><td><code>delete</code></td><td>Removes entry</td><td><span class="badge b-err">rpc-error: data-missing</span></td><td>Entry removed atomically</td><td><code>&lt;netconf-config-change&gt;</code> op=<code>delete</code></td></tr>
+            <tr><td><code>remove</code></td><td>Removes entry</td><td><span class="badge b-ok">OK (idempotent)</span></td><td>Safe cleanup operation</td><td><code>&lt;netconf-config-change&gt;</code> op=<code>remove</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Mandatory 4-Step Trace Logged Per Edit</h2>
+        <p>Every edit test automatically records color-coded entries in both <code>log.html</code> and the emailed HTML report:</p>
+        <ol>
+          <li><span class="badge b-info">COMMAND</span> Exact <code>&lt;edit-config&gt;</code> XML payload pushed to <code>candidate</code> datastore + <code>&lt;commit&gt;</code>.</li>
+          <li><span class="badge">OUTPUT</span> <code>&lt;rpc-reply&gt;&lt;ok/&gt;&lt;/rpc-reply&gt;</code> or exact <code>rpc-error</code> message.</li>
+          <li><span class="badge b-warn">NOTIFICATION</span> RFC 6470 <code>&lt;netconf-config-change&gt;</code> XML event with timestamp, datastore, target XPath, operation, and user.</li>
+          <li><span class="badge b-ok">GET RETRIEVAL</span> Immediate <code>&lt;get-config source="running"&gt;</code> snapshot validating every expected field (or absence).</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h2>Test Cases in This Suite (13 Tests)</h2>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Test Case</th><th>Target</th><th>Validation</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>Verify NETCONF Server Capabilities</td><td><code>&lt;hello&gt;</code></td><td>Confirms <code>base:1.0</code>, <code>base:1.1</code>, <code>candidate</code>, <code>validate</code>, <code>notification</code>, <code>rollback-on-error</code></td></tr>
+            <tr><td>2</td><td>Push Baseline Desired State And Validate Zero Drift</td><td>3 baseline interfaces</td><td>Commit + GET diff shows 0 missing, 0 unexpected, 0 modified</td></tr>
+            <tr><td>3</td><td>NETCONF CREATE New Interface And Validate Via GET</td><td><code>Loopback100</code></td><td><code>mtu=1500</code>, <code>vlan_id=300</code>, <code>ipv4=198.51.100.1/32</code></td></tr>
+            <tr><td>4</td><td>NETCONF CREATE Existing Interface Fails With data-exists</td><td><code>Loopback100</code></td><td>Confirms atomic rejection with <code>data-exists</code></td></tr>
+            <tr><td>5</td><td>NETCONF MERGE Updates Partial Fields And Preserves Existing Fields</td><td><code>Loopback100</code></td><td>Updates <code>description</code> &amp; <code>mtu=1600</code>; keeps IPv4 &amp; VLAN</td></tr>
+            <tr><td>6</td><td>NETCONF REPLACE Overwrites Entry And Clears Omitted Fields</td><td><code>Loopback100</code></td><td>Replaces entry; confirms <code>vlan_id</code> is cleared</td></tr>
+            <tr><td>7</td><td>NETCONF DELETE Existing Interface And Validate Absence Via GET</td><td><code>Loopback100</code></td><td>Confirms interface is absent in <code>running</code> datastore</td></tr>
+            <tr><td>8</td><td>NETCONF DELETE Missing Interface Fails With data-missing</td><td><code>Loopback999</code></td><td>Confirms rejection with <code>data-missing</code></td></tr>
+            <tr><td>9</td><td>NETCONF REMOVE Existing Interface And Validate Absence Via GET</td><td><code>Loopback200</code></td><td>Creates then removes; confirms absent via GET</td></tr>
+            <tr><td>10</td><td>NETCONF REMOVE Missing Interface Succeeds Idempotently</td><td><code>Loopback999</code></td><td>Confirms <code>&lt;ok/&gt;</code> even though target is absent</td></tr>
+            <tr><td>11</td><td>Verify Discard Uncommitted Candidate Changes</td><td><code>GigabitEthernet0/0/1</code></td><td>Candidate edit discarded; running MTU stays <code>9000</code></td></tr>
+            <tr><td>12</td><td>Verify Config Rollback Restores Previous Running State</td><td><code>GigabitEthernet0/0/1</code></td><td>Commits <code>mtu=1600</code>, rolls back, confirms <code>mtu=9000</code></td></tr>
+            <tr><td>13</td><td>Verify Invalid NETCONF Edit Payload Is Rejected</td><td><code>GigabitEthernet0/0/1</code></td><td>Rejects <code>mtu=42</code> (outside <code>68..9216</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="footer">
+        <a href="yang-validation.html">&larr; YANG Schema &amp; Ranges</a> &nbsp;|&nbsp; <a href="cli-and-inventory.html">Next: CLI &amp; Hardware Inventory &rarr;</a>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

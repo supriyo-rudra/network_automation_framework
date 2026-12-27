@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YANG Schema &amp; Ranges — Network Automation Docs</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="brand">Network Automation Docs</div>
+      <div class="brand-sub">Robot Framework • NETCONF • YANG • CLI</div>
+
+      <div class="nav-section">Documentation Pages</div>
+      <a href="index.html">🏠 Overview &amp; Test Matrix</a>
+      <a href="yang-validation.html" class="active">📐 YANG Schema &amp; Ranges</a>
+      <a href="netconf-operations.html">🔄 NETCONF Operations (CRUD+)</a>
+      <a href="cli-and-inventory.html">💻 CLI &amp; Hardware Inventory</a>
+      <a href="compliance-and-ranges.html">🛡️ Compliance Policy &amp; Ranges</a>
+      <a href="cicd-and-reports.html">🚀 CI/CD, Nightly &amp; Reports</a>
+
+      <div class="nav-section">Live Links</div>
+      <a href="../report.html">📊 Latest Robot Report</a>
+      <a href="../log.html">🧾 Execution Logs (log.html)</a>
+      <a href="https://github.com/supriyo-rudra/network_automation_framework" target="_blank">🔗 GitHub Repository</a>
+    </nav>
+
+    <main class="content">
+      <div class="breadcrumb"><a href="index.html">Overview</a> / <strong>YANG Schema &amp; Ranges</strong></div>
+      <h1>YANG 1.1 Schema &amp; Allowed Ranges</h1>
+      <p class="lead">
+        Suite: <code>robot/tests/01_yang_validation.robot</code> • Model: <code>yang/telecom-interfaces.yang</code> • Validator: <code>src/naf/yang_validator.py</code>
+      </p>
+
+      <div class="card">
+        <h2>Field Constraints &amp; Exact Ranges</h2>
+        <table>
+          <thead>
+            <tr><th>YANG Leaf</th><th>Type</th><th>Allowed Range / Pattern</th><th>Default</th><th>Invalid Example (Rejected)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>name</code></td><td><code>string</code></td><td>Length <code>1..64</code> (unique list key)</td><td>Required</td><td>Empty string, duplicate name, &gt; 64 chars</td></tr>
+            <tr><td><code>description</code></td><td><code>string</code></td><td>Length <code>0..255</code></td><td>Optional</td><td>&gt; 255 characters</td></tr>
+            <tr><td><code>enabled</code></td><td><code>boolean</code></td><td><code>true</code> or <code>false</code></td><td><code>true</code></td><td><code>yes</code> / <code>1</code> / invalid token</td></tr>
+            <tr><td><code>mtu</code></td><td><code>uint16</code></td><td><span class="badge b-info">68 .. 9216 bytes</span></td><td><code>1500</code></td><td><code>42</code>, <code>50</code>, <code>10000</code></td></tr>
+            <tr><td><code>ipv4-address</code></td><td><code>ipv4-prefix</code></td><td>IPv4 CIDR <code>a.b.c.d/0..32</code></td><td>Optional</td><td><code>10.10.1.1</code> (missing prefix), <code>999.0.0.1/24</code></td></tr>
+            <tr><td><code>vlan-id</code></td><td><code>uint16</code></td><td><span class="badge b-info">1 .. 4094</span></td><td>Optional</td><td><code>0</code>, <code>5000</code></td></tr>
+          </tbody>
+        </table>
+        <div class="callout">
+          <strong>Strict Mode:</strong> <code>pyang --strict yang/telecom-interfaces.yang</code> checks RFC 7950 compliance with zero errors and zero warnings allowed.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Test Cases in This Suite (5 Tests)</h2>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Test Case</th><th>What Is Checked</th><th>Expected Result</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>Validate Telecom Interfaces YANG Model With pyang Strict</td><td>Syntax, types, prefixes, revision, descriptions</td><td><span class="badge b-ok">PASS</span> 0 errors, 0 warnings</td></tr>
+            <tr><td>2</td><td>Render And Validate Desired Interface NETCONF XML</td><td>Jinja2 render of <code>data/desired_interfaces.yaml</code> + XML schema checks</td><td><span class="badge b-ok">PASS</span> Valid XML &amp; namespaces</td></tr>
+            <tr><td>3</td><td>Reject Out Of Range MTU Below Minimum</td><td><code>mtu=50</code> (below <code>68</code>)</td><td><span class="badge b-err">REJECTED</span> Range violation caught</td></tr>
+            <tr><td>4</td><td>Reject Out Of Range VLAN ID Above 4094</td><td><code>vlan-id=5000</code> (above <code>4094</code>)</td><td><span class="badge b-err">REJECTED</span> Range violation caught</td></tr>
+            <tr><td>5</td><td>Reject IPv4 Address Missing CIDR Prefix</td><td><code>ipv4-address=10.10.1.1</code></td><td><span class="badge b-err">REJECTED</span> CIDR format error caught</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="footer">
+        <a href="index.html">&larr; Overview</a> &nbsp;|&nbsp; <a href="netconf-operations.html">Next: NETCONF Operations &rarr;</a>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

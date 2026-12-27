@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compliance Policy &amp; Ranges — Network Automation Docs</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="brand">Network Automation Docs</div>
+      <div class="brand-sub">Robot Framework • NETCONF • YANG • CLI</div>
+
+      <div class="nav-section">Documentation Pages</div>
+      <a href="index.html">🏠 Overview &amp; Test Matrix</a>
+      <a href="yang-validation.html">📐 YANG Schema &amp; Ranges</a>
+      <a href="netconf-operations.html">🔄 NETCONF Operations (CRUD+)</a>
+      <a href="cli-and-inventory.html">💻 CLI &amp; Hardware Inventory</a>
+      <a href="compliance-and-ranges.html" class="active">🛡️ Compliance Policy &amp; Ranges</a>
+      <a href="cicd-and-reports.html">🚀 CI/CD, Nightly &amp; Reports</a>
+
+      <div class="nav-section">Live Links</div>
+      <a href="../report.html">📊 Latest Robot Report</a>
+      <a href="../log.html">🧾 Execution Logs (log.html)</a>
+      <a href="https://github.com/supriyo-rudra/network_automation_framework" target="_blank">🔗 GitHub Repository</a>
+    </nav>
+
+    <main class="content">
+      <div class="breadcrumb"><a href="index.html">Overview</a> / <strong>Compliance Policy &amp; Ranges</strong></div>
+      <h1>Policy Compliance Rules &amp; Allowed Ranges</h1>
+      <p class="lead">
+        Suite: <code>robot/tests/04_compliance_and_reports.robot</code> • Rules: <code>data/compliance_rules.yaml</code> • Engine: <code>src/naf/compliance.py</code>
+      </p>
+
+      <div class="card">
+        <h2>Configured Policy Rules</h2>
+        <table>
+          <thead>
+            <tr><th>Rule Key</th><th>Allowed Range / Value</th><th>Applies To</th><th>Failure Condition</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>require_description</code></td><td><code>true</code> (non-empty string)</td><td>All interfaces</td><td>Blank or missing description</td></tr>
+            <tr><td><code>allowed_mtu_range</code></td><td><span class="badge b-info">1500 .. 9216 bytes</span></td><td>All interfaces</td><td>MTU &lt; <code>1500</code> or MTU &gt; <code>9216</code></td></tr>
+            <tr><td><code>uplink_prefixes</code></td><td><code>["UPLINK-"]</code></td><td>Description prefix match</td><td>Identifies core uplink interfaces</td></tr>
+            <tr><td><code>require_uplinks_enabled</code></td><td><code>true</code></td><td>Uplink interfaces</td><td>Uplink is administratively shut down</td></tr>
+            <tr><td><code>uplink_min_mtu</code></td><td><span class="badge b-info">&ge; 9000 bytes (jumbo)</span></td><td>Uplink interfaces</td><td>Uplink MTU &lt; <code>9000</code></td></tr>
+            <tr><td><code>reserved_vlan_ids</code></td><td><span class="badge b-warn">Forbidden: [1]</span></td><td>All interfaces with VLAN</td><td>Default/native VLAN <code>1</code> assigned</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Baseline Interfaces Checked</h2>
+        <table>
+          <thead>
+            <tr><th>Interface</th><th>Description</th><th>MTU</th><th>IPv4 CIDR</th><th>VLAN ID</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>GigabitEthernet0/0/1</code></td><td><code>UPLINK-TO-CORE-01</code></td><td><code>9000</code></td><td><code>10.10.1.1/30</code></td><td><code>100</code></td><td><span class="badge b-ok">PASS</span></td></tr>
+            <tr><td><code>GigabitEthernet0/0/2</code></td><td><code>ACCESS-MGMT-SEGMENT</code></td><td><code>1500</code></td><td><code>10.20.1.1/24</code></td><td><code>200</code></td><td><span class="badge b-ok">PASS</span></td></tr>
+            <tr><td><code>Loopback0</code></td><td><code>ROUTER-ID-LOOPBACK</code></td><td><code>1500</code></td><td><code>192.0.2.1/32</code></td><td>—</td><td><span class="badge b-ok">PASS</span></td></tr>
+          </tbody>
+        </table>
+        <p>Audit results are automatically exported to both <code>reports/compliance_robot.csv</code> and <code>reports/compliance_robot.xlsx</code> and deployed alongside the HTML reports on GitHub Pages.</p>
+      </div>
+
+      <div class="footer">
+        <a href="cli-and-inventory.html">&larr; CLI &amp; Hardware Inventory</a> &nbsp;|&nbsp; <a href="cicd-and-reports.html">Next: CI/CD, Nightly &amp; Reports &rarr;</a>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

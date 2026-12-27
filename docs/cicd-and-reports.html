@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CI/CD, Nightly Schedule &amp; Reports — Network Automation Docs</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="brand">Network Automation Docs</div>
+      <div class="brand-sub">Robot Framework • NETCONF • YANG • CLI</div>
+
+      <div class="nav-section">Documentation Pages</div>
+      <a href="index.html">🏠 Overview &amp; Test Matrix</a>
+      <a href="yang-validation.html">📐 YANG Schema &amp; Ranges</a>
+      <a href="netconf-operations.html">🔄 NETCONF Operations (CRUD+)</a>
+      <a href="cli-and-inventory.html">💻 CLI &amp; Hardware Inventory</a>
+      <a href="compliance-and-ranges.html">🛡️ Compliance Policy &amp; Ranges</a>
+      <a href="cicd-and-reports.html" class="active">🚀 CI/CD, Nightly &amp; Reports</a>
+
+      <div class="nav-section">Live Links</div>
+      <a href="../report.html">📊 Latest Robot Report</a>
+      <a href="../log.html">🧾 Execution Logs (log.html)</a>
+      <a href="https://github.com/supriyo-rudra/network_automation_framework" target="_blank">🔗 GitHub Repository</a>
+    </nav>
+
+    <main class="content">
+      <div class="breadcrumb"><a href="index.html">Overview</a> / <strong>CI/CD, Nightly &amp; Reports</strong></div>
+      <h1>CI/CD Pipeline, Nightly Runs &amp; Reporting</h1>
+      <p class="lead">
+        Workflow: <code>.github/workflows/ci.yml</code> • Email script: <code>scripts/send_email.py</code> • Parser: <code>scripts/generate_email_report.py</code>
+      </p>
+
+      <div class="card">
+        <h2>Pipeline Triggers</h2>
+        <table>
+          <thead>
+            <tr><th>Trigger</th><th>Schedule / Condition</th><th>Deploy Pages</th><th>Email Sent</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Daily Nightly Run</strong></td><td><code>cron: "30 18 * * *"</code> (<strong>12:00 AM IST</strong> / 18:30 UTC daily)</td><td><span class="badge b-ok">Yes</span></td><td><span class="badge b-ok">Yes</span></td></tr>
+            <tr><td><strong>Push to <code>main</code></strong></td><td>Every commit pushed or merged to <code>main</code></td><td><span class="badge b-ok">Yes</span></td><td><span class="badge b-ok">Yes</span></td></tr>
+            <tr><td><strong>Pull Request</strong></td><td>Every PR opened or updated against <code>main</code></td><td>No (safety)</td><td><span class="badge b-ok">Yes</span></td></tr>
+            <tr><td><strong>Manual Dispatch</strong></td><td>Actions &rarr; Network Automation Robot CI &rarr; Run workflow</td><td><span class="badge b-ok">Yes</span></td><td><span class="badge b-ok">Yes</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>4-Job GitHub Actions Architecture</h2>
+        <table>
+          <thead>
+            <tr><th>Job</th><th>Purpose</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>robot-validation</code></td><td>Runs <code>pyang --strict</code>, executes all 4 Robot suites (28 tests), generates <code>email_body.html</code> &amp; step summary, uploads artifacts (30 days).</td></tr>
+            <tr><td><code>build-report</code></td><td>Packages <code>index.html</code>, <code>report.html</code>, <code>log.html</code>, compliance CSV/XLSX, and this <code>docs/</code> hub for GitHub Pages.</td></tr>
+            <tr><td><code>deploy-pages</code></td><td>Publishes live reports and documentation to GitHub Pages (<code>actions/deploy-pages@v4</code>).</td></tr>
+            <tr><td><code>notify-email</code></td><td>Sends detailed HTML email directly (no zip) with plain <code>report.html</code> &amp; <code>log.html</code> attachments, commands, outputs, notifications, GET snapshots, and failing <code>file:line</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Live Cisco DevNet Sandboxes (<code>config/devices.yaml</code>)</h2>
+        <table>
+          <thead>
+            <tr><th>Sandbox</th><th>Host</th><th>NETCONF</th><th>SSH</th><th>RESTCONF</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Catalyst 8000v Always On (IOS XE)</td><td><code>devnetsandboxiosxec8k.cisco.com</code></td><td><code>830</code></td><td><code>22</code></td><td><code>443</code></td></tr>
+            <tr><td>NX-OS Always On (Nexus 9000v)</td><td><code>sbx-nxos-mgmt.cisco.com</code></td><td><code>830</code></td><td><code>22</code></td><td><code>443</code></td></tr>
+          </tbody>
+        </table>
+        <div class="callout callout-warn">
+          <strong>Per-Session Credentials:</strong> Cisco generates expiring AAA credentials per launch. Override via GitHub Secrets
+          <code>NAF_DEVICE_MODE=live</code>, <code>NAF_DEVICE_HOST</code>, <code>NAF_DEVICE_USERNAME</code>, and <code>NAF_DEVICE_PASSWORD</code>.
+        </div>
+      </div>
+
+      <div class="footer">
+        <a href="compliance-and-ranges.html">&larr; Compliance Policy &amp; Ranges</a> &nbsp;|&nbsp; <a href="index.html">Back to Overview &rarr;</a>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

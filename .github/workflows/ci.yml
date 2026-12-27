@@ -79,24 +79,33 @@ jobs:
             reports/email_body.html
 
   build-report:
-    name: Build Reports Hub
+    name: Build Reports Hub & Docs
     needs: [robot-validation]
     if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout docs/ only (fast sparse checkout)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: docs
+
       - name: Download Robot report artifact
         uses: actions/download-artifact@v4
         with:
           name: robot-html-reports
           path: public
 
-      - name: Prepare GitHub Pages directory
+      - name: Prepare GitHub Pages directory (reports + docs)
         run: |
           if [ -d public/robot ]; then
             cp -rf public/robot/* public/
             rm -rf public/robot
           fi
-          ls -la public/
+          if [ -d docs ]; then
+            mkdir -p public/docs
+            cp -rf docs/* public/docs/
+          fi
+          ls -la public/ public/docs/
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -124,7 +133,10 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout scripts/ only (fast sparse checkout)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
 
       - name: Download Robot report artifact
         continue-on-error: true

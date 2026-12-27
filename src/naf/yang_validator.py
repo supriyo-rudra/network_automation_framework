@@ -78,6 +78,10 @@ def validate_interfaces_xml(xml_payload: str) -> ValidationResult:
             errors.append(f"Interface '{name}': duplicate interface key in payload.")
         seen_names.add(name)
 
+        desc_el = node.find("tif:description", ns)
+        if desc_el is not None and desc_el.text is not None and len(desc_el.text) > 255:
+            errors.append(f"Interface '{name}': description exceeds max length of 255.")
+
         mtu_el = node.find("tif:mtu", ns)
         if mtu_el is not None and mtu_el.text is not None:
             try:

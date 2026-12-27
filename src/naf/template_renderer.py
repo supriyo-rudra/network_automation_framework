@@ -2,12 +2,25 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from naf.config_loader import PROJECT_ROOT
+
+
+@lru_cache(maxsize=4)
+def _get_jinja_env(template_dir: str) -> Environment:
+    """Return a cached Jinja2 Environment for the given directory."""
+    return Environment(
+        loader=FileSystemLoader(template_dir),
+        undefined=StrictUndefined,
+        autoescape=True,
+        trim_blocks=False,
+        lstrip_blocks=False,
+    )
 
 
 def render_interfaces_netconf(
@@ -27,13 +40,6 @@ def render_interfaces_netconf(
         if not iface.get("name"):
             raise ValueError(f"Interface entry #{idx} is missing required key 'name'")
 
-    tpl_dir = Path(template_dir) if template_dir else PROJECT_ROOT / "templates"
-    env = Environment(
-        loader=FileSystemLoader(str(tpl_dir)),
-        undefined=StrictUndefined,
-        autoescape=True,
-        trim_blocks=False,
-        lstrip_blocks=False,
-    )
-    template = env.get_template(template_name)
+    tpl_dir = str(Path(template_dir) if template_dir else PROJECT_ROOT / "templates")
+    template = _get_jinja_env(tpl_dir).get_template(template_name)
     return template.render(interfaces=interfaces)

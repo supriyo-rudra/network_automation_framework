@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CLI &amp; Hardware Inventory — Network Automation Docs</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="brand">Network Automation Docs</div>
+      <div class="brand-sub">Robot Framework • NETCONF • YANG • CLI</div>
+
+      <div class="nav-section">Documentation Pages</div>
+      <a href="index.html">🏠 Overview &amp; Test Matrix</a>
+      <a href="yang-validation.html">📐 YANG Schema &amp; Ranges</a>
+      <a href="netconf-operations.html">🔄 NETCONF Operations (CRUD+)</a>
+      <a href="cli-and-inventory.html" class="active">💻 CLI &amp; Hardware Inventory</a>
+      <a href="compliance-and-ranges.html">🛡️ Compliance Policy &amp; Ranges</a>
+      <a href="cicd-and-reports.html">🚀 CI/CD, Nightly &amp; Reports</a>
+
+      <div class="nav-section">Live Links</div>
+      <a href="../report.html">📊 Latest Robot Report</a>
+      <a href="../log.html">🧾 Execution Logs (log.html)</a>
+      <a href="https://github.com/supriyo-rudra/network_automation_framework" target="_blank">🔗 GitHub Repository</a>
+    </nav>
+
+    <main class="content">
+      <div class="breadcrumb"><a href="index.html">Overview</a> / <strong>CLI &amp; Hardware Inventory</strong></div>
+      <h1>CLI Validation, Inventory &amp; Cross-Protocol Sync</h1>
+      <p class="lead">
+        Suite: <code>robot/tests/03_cli_and_cross_protocol.robot</code> • Client: <code>src/naf/cli_client.py</code> (Mock shared datastore / live <code>netmiko</code>)
+      </p>
+
+      <div class="card">
+        <h2>Hardware Cards &amp; Modules Checked (<code>show inventory</code>)</h2>
+        <table>
+          <thead>
+            <tr><th>Slot / Component</th><th>Description</th><th>PID</th><th>Expected Status</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>Chassis</code></td><td>Cisco C8000V Virtual Chassis</td><td><code>C8000V</code></td><td><span class="badge b-ok">OK</span></td></tr>
+            <tr><td><code>Supervisor 0</code></td><td>Route Processor (RP0)</td><td><code>C8K-RP0</code></td><td><span class="badge b-ok">OK</span></td></tr>
+            <tr><td><code>Slot 0 / Line Card</code></td><td>4x10G Ethernet Line Card</td><td><code>C8K-4X10G</code></td><td><span class="badge b-ok">OK</span></td></tr>
+            <tr><td><code>Power Supply 0</code></td><td>Redundant AC Power Module</td><td><code>PWR-C8K-AC</code></td><td><span class="badge b-ok">OK</span></td></tr>
+            <tr><td><code>SFP Gi0/0/1</code></td><td>10GBASE-LR Optical Transceiver</td><td><code>SFP-10G-LR</code></td><td><span class="badge b-ok">OK</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>CLI Commands &amp; Cross-Protocol Test Cases (8 Tests)</h2>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Test Case</th><th>Commands Executed</th><th>What Is Verified</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>Validate Device System Info Via CLI Show Version</td><td><code>show version</code></td><td>Hostname <code>CORE-RTR-01</code>, platform, <code>IOS XE</code> version</td></tr>
+            <tr><td>2</td><td>Validate Hardware Inventory And Line Cards Via CLI</td><td><code>show inventory</code></td><td>Chassis, Supervisor 0, Line Card, PSU, SFP present</td></tr>
+            <tr><td>3</td><td>Validate Interfaces Brief Status Via CLI</td><td><code>show ip interface brief</code></td><td><code>GigabitEthernet0/0/1</code>, <code>0/0/2</code>, <code>Loopback0</code> status <code>up/up</code></td></tr>
+            <tr><td>4</td><td>Validate VLAN Database Via CLI</td><td><code>show vlan brief</code></td><td>VLANs <code>100</code> (<code>CORE_UPLINK</code>), <code>200</code> (<code>MGMT_ACCESS</code>), <code>300</code> (<code>VOICE_VLAN</code>)</td></tr>
+            <tr><td>5</td><td>Validate OSPF Neighbor Adjacencies Via CLI</td><td><code>show ip ospf neighbor</code></td><td>Neighbors in <code>FULL/DR</code> and <code>FULL/BDR</code> state</td></tr>
+            <tr><td>6</td><td>Validate BGP Peer Sessions Via CLI</td><td><code>show ip bgp summary</code></td><td>Peers in <code>Established</code> state (AS <code>65002</code>, <code>65010</code>)</td></tr>
+            <tr><td>7</td><td>Cross Protocol Edit Via CLI And Validate Via NETCONF GET</td><td><code>interface Loopback300</code> &rarr; <code>&lt;get-config&gt;</code> &rarr; <code>no interface</code></td><td>CLI edits reflect instantly in NETCONF XML + cleanup</td></tr>
+            <tr><td>8</td><td>Cross Protocol Edit Via NETCONF And Validate Via CLI Show Running</td><td><code>nc:operation='create' Loopback400</code> &rarr; <code>show running-config</code></td><td>NETCONF edits reflect instantly in CLI config + cleanup</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="footer">
+        <a href="netconf-operations.html">&larr; NETCONF Operations</a> &nbsp;|&nbsp; <a href="compliance-and-ranges.html">Next: Compliance Policy &amp; Ranges &rarr;</a>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

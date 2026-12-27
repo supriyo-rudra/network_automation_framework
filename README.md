@@ -1,39 +1,36 @@
 # Network Automation & NETCONF/YANG Validation Framework (Robot Framework)
 
-A modular **Robot Framework** test automation framework for validating telecom network device configurations using **NETCONF**, **YANG 1.1**, **YAML**, and **Jinja2**.
+A modular **Robot Framework** test automation framework validating telecom network devices using **NETCONF (RFC 6241)**, **YANG 1.1**, **CLI**, **YAML**, and **Jinja2**.
 
-It runs **offline by default** using an in-memory mock NETCONF datastore (`candidate`/`running`, `edit-config`, `validate`, `commit`, `discard-changes`, and `rollback`), and connects to a **live Cisco DevNet Always-On Sandbox** (or any real NETCONF router/switch) via `ncclient` when configured with environment variables / GitHub Secrets.
+Runs **100% offline by default** with a shared in-memory device datastore (both CLI and NETCONF stay synchronized), and switches to live **Cisco DevNet Always-On Sandboxes** via `ncclient` + `netmiko` when configured.
 
-## Architecture
+## 📚 Documentation Hub (Confluence-Style Pages)
 
-```mermaid
-flowchart LR
-    YAML["YAML Desired State & Rules"] --> J2["Jinja2 Template Renderer"]
-    J2 --> XML["NETCONF XML Payload"]
-    YANG["telecom-interfaces.yang"] --> VAL["pyang & XML Validator"]
-    XML --> VAL
-    VAL --> RF["Robot Framework Suite"]
-    RF --> NC["Unified NetconfClient"]
-    NC --> MOCK["Mock NETCONF Datastore (CI / Offline)"]
-    NC --> LIVE["Live Sandbox / Device (ncclient)"]
-    RF --> PARSER["generate_email_report.py (output.xml)"]
-    PARSER --> PAGES["GitHub Pages (report.html / log.html)"]
-    PARSER --> MAIL["Detailed HTML Email (Commands + Line Numbers)"]
-```
+Browse the full hosted documentation on GitHub Pages — every functionality has its own clickable page detailing **what is validated**, **expected outputs**, and **exact allowed/rejected ranges**:
 
-## Test Suite (`robot/tests/network_validation.robot`)
+- **[Overview & Test Matrix](https://supriyo-rudra.github.io/network_automation_framework/docs/)** (`docs/index.html`) — architecture diagram, 4 suites, 28 tests
+- **[YANG Schema & Ranges](https://supriyo-rudra.github.io/network_automation_framework/docs/yang-validation.html)** (`docs/yang-validation.html`) — `pyang --strict`, `name` (1–64), `description` (0–255), `mtu` (**68–9216**), `vlan-id` (**1–4094**), IPv4 CIDR
+- **[NETCONF Operations (CRUD+)](https://supriyo-rudra.github.io/network_automation_framework/docs/netconf-operations.html)** (`docs/netconf-operations.html`) — `create`, `merge`, `replace`, `delete`, `remove`, RFC 6470 notifications, rollback & post-edit `<get-config>`
+- **[CLI & Hardware Inventory](https://supriyo-rudra.github.io/network_automation_framework/docs/cli-and-inventory.html)** (`docs/cli-and-inventory.html`) — `show version`, `show inventory` (Chassis, Supervisor, Line Card, PSU, SFP), VLANs, OSPF/BGP neighbors, CLI ↔ NETCONF sync
+- **[Compliance Policy & Ranges](https://supriyo-rudra.github.io/network_automation_framework/docs/compliance-and-ranges.html)** (`docs/compliance-and-ranges.html`) — `allowed_mtu_range` (**1500–9216**), `uplink_min_mtu` (**9000**), forbidden VLAN `1`, CSV/Excel exports
+- **[CI/CD, Nightly & Email Reports](https://supriyo-rudra.github.io/network_automation_framework/docs/cicd-and-reports.html)** (`docs/cicd-and-reports.html`) — daily **12:00 AM IST** schedule, PR triggers, GitHub Pages deploy, DevNet sandboxes, and email setup
 
-- `Validate Telecom YANG Schema` (`pyang --strict`)
-- `Verify NETCONF Server Capabilities` (`<hello>` capabilities)
-- `Render And Validate Desired NETCONF XML Payload`
-- `Push Desired Config And Verify Zero Drift`
-- `Verify Discard Uncommitted Changes`
-- `Verify Config Rollback Restores Previous State`
-- `Verify Invalid NETCONF Payload Is Rejected`
-- `Verify Negative YANG Constraints Reject Bad MTU VLAN And IP`
-- `Verify Interface Policy Compliance And Export Reports` (CSV & Excel)
+## 📊 Live Deployed Reports
 
-Every keyword logs the exact **`COMMAND:`** executed and its **`OUTPUT:`** into both `log.html` and the emailed HTML report. On failure, the exact **`.robot` file path, line number, keyword, and error message** are highlighted automatically.
+- **[Reports Hub](https://supriyo-rudra.github.io/network_automation_framework/)**
+- **[Detailed Robot Report (`report.html`)](https://supriyo-rudra.github.io/network_automation_framework/report.html)**
+- **[Execution Logs (`log.html`)](https://supriyo-rudra.github.io/network_automation_framework/log.html)**
+
+## Test Suites (28 Automated Tests)
+
+| Suite File | Tests | Scope |
+|---|---|---|
+| `robot/tests/01_yang_validation.robot` | 5 | YANG 1.1 `pyang --strict`, Jinja2 XML rendering, negative MTU/VLAN/IPv4 checks |
+| `robot/tests/02_netconf_operations.robot` | 13 | Capabilities, baseline drift, `create`, `merge`, `replace`, `delete`, `remove`, `data-exists`, `data-missing`, discard, rollback |
+| `robot/tests/03_cli_and_cross_protocol.robot` | 8 | `show version`, `show inventory` (cards/SFPs), interfaces, VLANs, OSPF, BGP, CLI ↔ NETCONF consistency |
+| `robot/tests/04_compliance_and_reports.robot` | 2 | Policy compliance evaluation & CSV/Excel report export |
+
+Every edit logs color-coded **`COMMAND:`**, **`OUTPUT:`**, **`NOTIFICATION:`** (RFC 6470 `<netconf-config-change>`), and **`GET RETRIEVAL:`** (`<get-config>`) blocks in both `log.html` and the emailed HTML report.
 
 ## Quick Start (Local)
 
@@ -47,10 +44,7 @@ robot --outputdir reports/robot robot/tests
 python3 scripts/generate_email_report.py
 ```
 
-Open:
-- `reports/robot/report.html` — Robot Framework detailed report
-- `reports/robot/log.html` — full execution log with every command and output
-- `reports/email_body.html` — preview of the HTML email sent by CI
+Open `reports/robot/report.html`, `reports/robot/log.html`, or `docs/index.html` in your browser.
 
 ### Run with Docker
 ```bash
@@ -60,11 +54,7 @@ docker run --rm -v "$(pwd)/reports:/app/reports" network-automation-framework
 
 ## Connecting a Real-Time Cisco DevNet Sandbox
 
-Cisco DevNet provides free **Always-On Sandboxes** (no VPN required) at [developer.cisco.com/sandbox](https://developer.cisco.com/sandbox):
-- **Catalyst 8000v Always On (IOS XE):** `devnetsandboxiosxec8k.cisco.com` (NETCONF port `830`, SSH port `22`)
-- **NX-OS Always On (Nexus 9000v):** `sbx-nxos-mgmt.cisco.com` (NETCONF port `830`, SSH port `22`)
-
-> **Note:** Cisco generates **unique per-session credentials** when you launch an Always-On sandbox in the portal. They expire after your chosen reservation window, so CI defaults to `mock` mode unless you provide active credentials via GitHub Secrets:
+Sandbox endpoints are pre-populated in `config/devices.yaml` (`devnetsandboxiosxec8k.cisco.com`, `sbx-nxos-mgmt.cisco.com`). Because Cisco rotates per-session credentials, override them via environment variables or GitHub Secrets:
 
 ```bash
 export NAF_DEVICE_MODE=live
@@ -74,24 +64,12 @@ export NAF_DEVICE_PASSWORD=<your-sandbox-password>
 export NAF_NETCONF_PORT=830
 ```
 
-## Nightly Pipeline (12:00 AM IST), Hosted Reports & HTML Email
+## Automated Daily Runs & Email Notifications
 
-The GitHub Actions workflow (`.github/workflows/ci.yml`) runs on:
-- Every push/PR to `main`
-- **Nightly schedule:** `30 18 * * *` (**12:00 AM IST / 18:30 UTC daily**)
-- Manual trigger via **Actions → Network Automation Robot CI → Run workflow**
+The GitHub Actions workflow (`.github/workflows/ci.yml`) runs automatically on:
+- **Daily nightly run:** `cron: "30 18 * * *"` (**12:00 AM IST / 18:30 UTC every day**)
+- **Every Pull Request** targeting `main`
+- **Every push** to `main`
+- **Manual dispatch** via Actions → Network Automation Robot CI → Run workflow
 
-### Live Report Links (GitHub Pages)
-On each run on `main`, the workflow pushes `reports/robot/` to the `gh-pages` branch so the email links open directly in any browser:
-- `https://<username>.github.io/network_automation_framework/report.html`
-- `https://<username>.github.io/network_automation_framework/log.html`
-
-*(Enable once in GitHub: **Settings → Pages → Build and deployment → Deploy from a branch → `gh-pages` / `(root)`**.)*
-
-### Email Notifications (No Zip File)
-Add these secrets in **Settings → Secrets and variables → Actions**:
-- `SMTP_USERNAME` — your Gmail address
-- `SMTP_PASSWORD` — your 16-character Gmail App Password
-- `NOTIFY_EMAIL` *(optional)* — recipient address (defaults to `SMTP_USERNAME`)
-
-Every run emails a **detailed HTML summary** directly in the message body (test table, executed commands & outputs, failing script line numbers, and clickable links to `report.html` & `log.html`) plus plain **`report.html` and `log.html` attachments** (not zipped).
+Every run emails a **detailed HTML report directly in the message body** (no zip file) with plain `report.html` and `log.html` attachments, clickable links to the live report & docs hub, full command/output/notification traces, and exact failing script `file:line`.
