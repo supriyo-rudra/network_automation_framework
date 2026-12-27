@@ -1,4 +1,3 @@
-pytest
 robotframework
 ncclient
 netmiko
@@ -8,4 +7,3 @@ lxml
 pandas
 openpyxl
 Jinja2
-pytest-html

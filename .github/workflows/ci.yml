@@ -1,19 +1,28 @@
-name: Network Automation CI
+name: Network Automation Robot CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main ]
   schedule:
     # Runs every night at 12:00 AM IST (18:30 UTC)
     - cron: "30 18 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  validate-and-test:
+  robot-validation:
     runs-on: ubuntu-latest
     env:
+      PYTHONPATH: src
+      NAF_DEVICE_MODE: ${{ secrets.NAF_DEVICE_MODE || 'mock' }}
+      NAF_DEVICE_HOST: ${{ secrets.NAF_DEVICE_HOST }}
+      NAF_DEVICE_USERNAME: ${{ secrets.NAF_DEVICE_USERNAME }}
+      NAF_DEVICE_PASSWORD: ${{ secrets.NAF_DEVICE_PASSWORD }}
+      NAF_NETCONF_PORT: ${{ secrets.NAF_NETCONF_PORT || '830' }}
       SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
       SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
       NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
@@ -37,42 +46,44 @@ jobs:
         id: yang
         run: pyang --strict yang/telecom-interfaces.yang
 
-      - name: Run Pytest suite with HTML report
-        id: pytest
-        run: pytest --html=reports/pytest_report.html --self-contained-html --junitxml=reports/pytest_junit.xml
-
       - name: Run Robot Framework suite
         id: robot
-        if: ${{ !cancelled() }}
         run: robot --outputdir reports/robot robot/tests
 
-      - name: Write GitHub Step Summary
+      - name: Copy compliance reports into pages directory
         if: always()
         run: |
-          {
-            echo "## Network Automation Test Summary"
-            echo ""
-            echo "| Check | Status |"
-            echo "|---|---|"
-            echo "| YANG Validation (\`pyang --strict\`) | \`${{ steps.yang.outcome }}\` |"
-            echo "| Pytest Suite | \`${{ steps.pytest.outcome }}\` |"
-            echo "| Robot Framework Suite | \`${{ steps.robot.outcome }}\` |"
-            echo ""
-            echo "**Trigger:** \`${{ github.event_name }}\` | **Branch:** \`${{ github.ref_name }}\`"
-            echo ""
-            echo "### How to view full HTML reports"
-            echo "Download the **\`network-automation-reports\`** artifact at the bottom of this workflow run page and open:"
-            echo "- \`pytest_report.html\` (Pytest HTML report)"
-            echo "- \`robot/report.html\` and \`robot/log.html\` (Robot Framework reports)"
-            echo "- \`compliance_robot.csv\` (Compliance audit report)"
-          } >> "$GITHUB_STEP_SUMMARY"
+          cp -f reports/compliance_robot.csv reports/robot/ 2>/dev/null || true
+          cp -f reports/compliance_robot.xlsx reports/robot/ 2>/dev/null || true
 
-      - name: Upload test reports
+      - name: Generate detailed HTML email report & step summary
+        if: always()
+        run: python3 scripts/generate_email_report.py
+
+      - name: Publish GitHub Step Summary
+        if: always()
+        run: cat reports/github_step_summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish HTML reports to GitHub Pages (direct clickable links)
+        if: always() && github.event_name != 'pull_request'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: reports/robot
+          publish_branch: gh-pages
+          force_orphan: true
+
+      - name: Upload Robot HTML reports as artifacts (30 days)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: network-automation-reports
-          path: reports/
+          name: robot-html-reports
+          path: |
+            reports/robot/report.html
+            reports/robot/log.html
+            reports/robot/output.xml
+            reports/robot/index.html
+            reports/email_body.html
           retention-days: 30
 
       - name: Check email notification configuration
@@ -83,10 +94,10 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Email notification skipped. Add SMTP_USERNAME, SMTP_PASSWORD (and optional NOTIFY_EMAIL) in repository Settings > Secrets and variables > Actions."
+            echo "::notice::Email notification skipped. Add SMTP_USERNAME, SMTP_PASSWORD (and optional NOTIFY_EMAIL) in Settings > Secrets and variables > Actions."
           fi
 
-      - name: Send email report
+      - name: Send detailed HTML email report (no zip)
         if: always() && steps.email_cfg.outputs.configured == 'true'
         uses: dawidd6/action-send-mail@v3
         with:
@@ -95,20 +106,9 @@ jobs:
           secure: true
           username: ${{ secrets.SMTP_USERNAME }}
           password: ${{ secrets.SMTP_PASSWORD }}
-          subject: "[Network Automation CI] ${{ job.status }} - ${{ github.repository }} (${{ github.event_name }})"
+          subject: "[Network Automation Robot CI] ${{ job.status }} - ${{ github.event_name }} (${{ env.NAF_DEVICE_MODE }})"
           to: ${{ secrets.NOTIFY_EMAIL || secrets.SMTP_USERNAME }}
           from: "Network Automation CI <${{ secrets.SMTP_USERNAME }}>"
-          html_body: |
-            <h2>Network Automation CI Run: ${{ job.status }}</h2>
-            <p><strong>Repository:</strong> ${{ github.repository }}</p>
-            <p><strong>Branch:</strong> ${{ github.ref_name }}</p>
-            <p><strong>Trigger:</strong> ${{ github.event_name }}</p>
-            <table border="1" cellpadding="6" cellspacing="0">
-              <tr><th>Stage</th><th>Outcome</th></tr>
-              <tr><td>YANG Validation (pyang --strict)</td><td>${{ steps.yang.outcome }}</td></tr>
-              <tr><td>Pytest Suite</td><td>${{ steps.pytest.outcome }}</td></tr>
-              <tr><td>Robot Framework Suite</td><td>${{ steps.robot.outcome }}</td></tr>
-            </table>
-            <p><a href="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}">View full run &amp; download HTML/Robot/CSV reports</a></p>
-          attachments: reports/pytest_report.html,reports/robot/report.html,reports/compliance_robot.csv
+          html_body: file://reports/email_body.html
+          attachments: reports/robot/report.html,reports/robot/log.html
           ignore_cert: false

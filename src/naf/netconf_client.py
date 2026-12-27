@@ -98,6 +98,20 @@ class NetconfClient:
         else:
             raise NotImplementedError("Rollback RPC requires vendor-specific implementation in live mode.")
 
+    def get_capabilities(self) -> list[str]:
+        """Return server NETCONF capabilities (live device or simulated RFC capabilities)."""
+        self._require_session()
+        if self.mode == "mock":
+            return [
+                "urn:ietf:params:netconf:base:1.0",
+                "urn:ietf:params:netconf:base:1.1",
+                "urn:ietf:params:netconf:capability:candidate:1.0",
+                "urn:ietf:params:netconf:capability:validate:1.1",
+                "urn:ietf:params:netconf:capability:rollback-on-error:1.0",
+                TELECOM_NS,
+            ]
+        return sorted(str(cap) for cap in self._session.server_capabilities)
+
     def _require_session(self) -> None:
         if self._session is None:
             raise RuntimeError("NETCONF client is not connected. Call connect() or use a 'with' block.")
