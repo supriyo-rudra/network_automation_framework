@@ -1,0 +1,11 @@
+interface,rule,status,detail
+GigabitEthernet0/0/1,require_description,PASS,UPLINK-TO-CORE-01
+GigabitEthernet0/0/1,allowed_mtu_range,PASS,mtu=9000 (allowed 1500..9216)
+GigabitEthernet0/0/1,reserved_vlan_ids,PASS,vlan_id=100
+GigabitEthernet0/0/1,uplink_enabled,PASS,enabled=True
+GigabitEthernet0/0/1,uplink_min_mtu,PASS,mtu=9000 (uplink min 9000)
+GigabitEthernet0/0/2,require_description,PASS,ACCESS-MGMT-SEGMENT
+GigabitEthernet0/0/2,allowed_mtu_range,PASS,mtu=1500 (allowed 1500..9216)
+GigabitEthernet0/0/2,reserved_vlan_ids,PASS,vlan_id=200
+Loopback0,require_description,PASS,ROUTER-ID-LOOPBACK
+Loopback0,allowed_mtu_range,PASS,mtu=1500 (allowed 1500..9216)

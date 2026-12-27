@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot generator="Robot 7.5.1 (Python 3.12.16 on linux)" generated="2026-12-27T20:24:21.983443" rpa="false" schemaversion="5">
+<suite id="s1" name="Tests" source="/home/runner/work/network_automation_framework/network_automation_framework/robot/tests">
+<suite id="s1-s1" name="Network Validation" source="/home/runner/work/network_automation_framework/network_automation_framework/robot/tests/network_validation.robot">
+<kw name="Open Netconf Session" owner="NetworkKeywords" type="SETUP">
+<msg time="2026-12-27T20:24:22.333702" level="INFO">COMMAND: netconf.connect(mode=mock, host=in-memory-mock, port=830)</msg>
+<msg time="2026-12-27T20:24:22.334405" level="INFO">OUTPUT: Connected successfully in 'mock' mode to in-memory-mock:830.</msg>
+<msg time="2026-12-27T20:24:22.334450" level="INFO">2026-12-27 20:24:22,334 - naf.netconf - INFO - Connecting to in-memory MOCK NETCONF session</msg>
+<status status="PASS" start="2026-12-27T20:24:22.332779" elapsed="0.001720"/>
+</kw>
+<test id="s1-s1-t1" name="Validate Telecom YANG Schema" line="8">
+<kw name="Validate Yang Model" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.335086" level="INFO">COMMAND: pyang --strict yang/telecom-interfaces.yang</msg>
+<msg time="2026-12-27T20:24:22.478010" level="INFO">OUTPUT: YANG validation passed (0 errors, 0 warnings).</msg>
+<arg>yang/telecom-interfaces.yang</arg>
+<status status="PASS" start="2026-12-27T20:24:22.334984" elapsed="0.143144"/>
+</kw>
+<doc>Runs pyang --strict against telecom-interfaces.yang.</doc>
+<tag>smoke</tag>
+<tag>yang</tag>
+<status status="PASS" start="2026-12-27T20:24:22.334644" elapsed="0.143657"/>
+</test>
+<test id="s1-s1-t2" name="Verify NETCONF Server Capabilities" line="13">
+<kw name="Verify Netconf Capabilities" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.479008" level="INFO">COMMAND: &lt;hello&gt; / fetch server_capabilities</msg>
+<msg time="2026-12-27T20:24:22.479032" level="INFO">OUTPUT (6 capabilities):
+urn:ietf:params:netconf:base:1.0
+urn:ietf:params:netconf:base:1.1
+urn:ietf:params:netconf:capability:candidate:1.0
+urn:ietf:params:netconf:capability:validate:1.1
+urn:ietf:params:netconf:capability:rollback-on-error:1.0
+urn:naf:telecom:interfaces</msg>
+<status status="PASS" start="2026-12-27T20:24:22.478928" elapsed="0.000129"/>
+</kw>
+<doc>Queries NETCONF &lt;hello&gt; capabilities from the device or mock datastore.</doc>
+<tag>netconf</tag>
+<tag>smoke</tag>
+<status status="PASS" start="2026-12-27T20:24:22.478563" elapsed="0.000556"/>
+</test>
+<test id="s1-s1-t3" name="Render And Validate Desired NETCONF XML Payload" line="18">
+<kw name="Load And Render Desired State" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.479626" level="INFO">COMMAND: render_interfaces_netconf(source=data/desired_interfaces.yaml)</msg>
+<msg time="2026-12-27T20:24:22.504130" level="INFO">OUTPUT (rendered NETCONF XML):
+&lt;config xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"&gt;
+  &lt;interfaces xmlns="urn:naf:telecom:interfaces"&gt;
+    &lt;interface&gt;
+      &lt;name&gt;GigabitEthernet0/0/1&lt;/name&gt;
+      &lt;description&gt;UPLINK-TO-CORE-01&lt;/description&gt;
+      &lt;enabled&gt;true&lt;/enabled&gt;
+      &lt;mtu&gt;9000&lt;/mtu&gt;
+      &lt;ipv4-address&gt;10.10.1.1/30&lt;/ipv4-address&gt;
+      &lt;vlan-id&gt;100&lt;/vlan-id&gt;
+    &lt;/interface&gt;
+    &lt;interface&gt;
+      &lt;name&gt;GigabitEthernet0/0/2&lt;/name&gt;
+      &lt;description&gt;ACCESS-MGMT-SEGMENT&lt;/description&gt;
+      &lt;enabled&gt;true&lt;/enabled&gt;
+      &lt;mtu&gt;1500&lt;/mtu&gt;
+      &lt;ipv4-address&gt;10.20.1.1/24&lt;/ipv4-address&gt;
+      &lt;vlan-id&gt;200&lt;/vlan-id&gt;
+    &lt;/interface&gt;
+    &lt;interface&gt;
+      &lt;name&gt;Loopback0&lt;/name&gt;
+      &lt;description&gt;ROUTER-ID-LOOPBACK&lt;/description&gt;
+      &lt;enabled&gt;true&lt;/enabled&gt;
+      &lt;mtu&gt;1500&lt;/mtu&gt;
+      &lt;ipv4-address&gt;192.0.2.1/32&lt;/ipv4-address&gt;
+    &lt;/interface&gt;
+  &lt;/interfaces&gt;
+&lt;/config&gt;</msg>
+<arg>data/desired_interfaces.yaml</arg>
+<status status="PASS" start="2026-12-27T20:24:22.479539" elapsed="0.024694"/>
+</kw>
+<kw name="Validate Rendered Xml" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.504477" level="INFO">COMMAND: validate_interfaces_xml(payload)</msg>
+<msg time="2026-12-27T20:24:22.504806" level="INFO">OUTPUT: XML payload matches telecom-interfaces YANG constraints.</msg>
+<status status="PASS" start="2026-12-27T20:24:22.504391" elapsed="0.000449"/>
+</kw>
+<doc>Renders YAML desired state through Jinja2 and checks YANG constraints.</doc>
+<tag>netconf</tag>
+<tag>smoke</tag>
+<tag>yang</tag>
+<status status="PASS" start="2026-12-27T20:24:22.479255" elapsed="0.025683"/>
+</test>
+<test id="s1-s1-t4" name="Push Desired Config And Verify Zero Drift" line="24">
+<kw name="Push And Commit Config" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.505508" level="INFO">COMMAND: &lt;edit-config target='candidate'&gt; + &lt;validate&gt; + &lt;commit&gt;
+PAYLOAD:
+&lt;config xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"&gt;
+  &lt;interfaces xmlns="urn:naf:telecom:interfaces"&gt;
+    &lt;interface&gt;
+      &lt;name&gt;GigabitEthernet0/0/1&lt;/name&gt;
+      &lt;description&gt;UPLINK-TO-CORE-01&lt;/description&gt;
+      &lt;enabled&gt;true&lt;/enabled&gt;
+      &lt;mtu&gt;9000&lt;/mtu&gt;
+      &lt;ipv4-address&gt;10.10.1.1/30&lt;/ipv4-address&gt;
+      &lt;vlan-id&gt;100&lt;/vlan-id&gt;
+    &lt;/interface&gt;
+    &lt;interface&gt;
+      &lt;name&gt;GigabitEthernet0/0/2&lt;/name&gt;
+      &lt;description&gt;ACCESS-MGMT-SEGMENT&lt;/description&gt;
+      &lt;enabled&gt;true&lt;/enabled&gt;
+      &lt;mtu&gt;1500&lt;/mtu&gt;
+      &lt;ipv4-address&gt;10.20.1.1/24&lt;/ipv4-address&gt;
+      &lt;vlan-id&gt;200&lt;/vlan-id&gt;
+    &lt;/interface&gt;
+    &lt;interface&gt;
+      &lt;name&gt;Loopback0&lt;/name&gt;
+      &lt;description&gt;ROUTER-ID-LOOPBACK&lt;/description&gt;
+      &lt;enabled&gt;true&lt;/enabled&gt;
+      &lt;mtu&gt;1500&lt;/mtu&gt;
+      &lt;ipv4-address&gt;192.0.2.1/32&lt;/ipv4-address&gt;
+    &lt;/interface&gt;
+  &lt;/interfaces&gt;
+&lt;/config&gt;</msg>
+<msg time="2026-12-27T20:24:22.517677" level="INFO">OUTPUT (committed running datastore):
+&lt;config xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"&gt;
+  &lt;interfaces xmlns="urn:naf:telecom:interfaces"&gt;
+    &lt;interface&gt;
+      &lt;name&gt;GigabitEthernet0/0/1&lt;/name&gt;
+      &lt;description&gt;UPLINK-TO-CORE-01&lt;/description&gt;
+      &lt;enabled&gt;true&lt;/enabled&gt;
+      &lt;mtu&gt;9000&lt;/mtu&gt;
+      &lt;ipv4-address&gt;10.10.1.1/30&lt;/ipv4-address&gt;
+      &lt;vlan-id&gt;100&lt;/vlan-id&gt;
+    &lt;/interface&gt;
+    &lt;interface&gt;
+      &lt;name&gt;GigabitEthernet0/0/2&lt;/name&gt;
+      &lt;description&gt;ACCESS-MGMT-SEGMENT&lt;/description&gt;
+      &lt;enabled&gt;true&lt;/enabled&gt;
+      &lt;mtu&gt;1500&lt;/mtu&gt;
+      &lt;ipv4-address&gt;10.20.1.1/24&lt;/ipv4-address&gt;
+      &lt;vlan-id&gt;200&lt;/vlan-id&gt;
+    &lt;/interface&gt;
+    &lt;interface&gt;
+      &lt;name&gt;Loopback0&lt;/name&gt;
+      &lt;description&gt;ROUTER-ID-LOOPBACK&lt;/description&gt;
+      &lt;enabled&gt;true&lt;/enabled&gt;
+      &lt;mtu&gt;1500&lt;/mtu&gt;
+      &lt;ipv4-address&gt;192.0.2.1/32&lt;/ipv4-address&gt;
+    &lt;/interface&gt;
+  &lt;/interfaces&gt;
+&lt;/config&gt;</msg>
+<status status="PASS" start="2026-12-27T20:24:22.505455" elapsed="0.012317"/>
+</kw>
+<kw name="Verify Zero Config Drift" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.517976" level="INFO">COMMAND: &lt;get-config source='running'&gt; -&gt; compute_interface_drift()</msg>
+<msg time="2026-12-27T20:24:22.518033" level="INFO">OUTPUT: has_drift=False, missing=[], unexpected=[], modified={}</msg>
+<status status="PASS" start="2026-12-27T20:24:22.517896" elapsed="0.000165"/>
+</kw>
+<doc>Applies &lt;edit-config&gt;, validates, commits, and checks zero config drift.</doc>
+<tag>netconf</tag>
+<tag>regression</tag>
+<status status="PASS" start="2026-12-27T20:24:22.505118" elapsed="0.013035"/>
+</test>
+<test id="s1-s1-t5" name="Verify Discard Uncommitted Changes" line="30">
+<kw name="Verify Discard Uncommitted Changes" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.522396" level="INFO">COMMAND: &lt;edit-config target='candidate' commit=False&gt; + &lt;discard-changes&gt;
+&lt;config xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"&gt;
+  &lt;interfaces xmlns="urn:naf:telecom:interfaces"&gt;
+    &lt;interface xmlns:nc="urn:ietf:params:xml:ns:netconf:base:1.0" nc:operation="merge"&gt;
+      &lt;name&gt;GigabitEthernet0/0/1&lt;/name&gt;
+      &lt;mtu&gt;1500&lt;/mtu&gt;
+    &lt;/interface&gt;
+  &lt;/interfaces&gt;
+&lt;/config&gt;</msg>
+<msg time="2026-12-27T20:24:22.522635" level="INFO">OUTPUT: After discard-changes, has_drift=False</msg>
+<status status="PASS" start="2026-12-27T20:24:22.518655" elapsed="0.004024"/>
+</kw>
+<doc>Applies a candidate change without commit and discards it cleanly.</doc>
+<tag>netconf</tag>
+<tag>regression</tag>
+<status status="PASS" start="2026-12-27T20:24:22.518326" elapsed="0.004445"/>
+</test>
+<test id="s1-s1-t6" name="Verify Config Rollback Restores Previous State" line="35">
+<kw name="Verify Config Rollback" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.526989" level="INFO">COMMAND: &lt;edit-config mtu=1600&gt; + &lt;commit&gt; + &lt;rollback&gt;
+&lt;config xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"&gt;
+  &lt;interfaces xmlns="urn:naf:telecom:interfaces"&gt;
+    &lt;interface xmlns:nc="urn:ietf:params:xml:ns:netconf:base:1.0" nc:operation="merge"&gt;
+      &lt;name&gt;GigabitEthernet0/0/1&lt;/name&gt;
+      &lt;mtu&gt;1600&lt;/mtu&gt;
+    &lt;/interface&gt;
+  &lt;/interfaces&gt;
+&lt;/config&gt;</msg>
+<msg time="2026-12-27T20:24:22.534898" level="INFO">OUTPUT (before rollback): modified={'GigabitEthernet0/0/1': {'mtu': {'desired': 9000, 'running': 1600}}}</msg>
+<msg time="2026-12-27T20:24:22.534986" level="INFO">OUTPUT (after rollback): has_drift=False</msg>
+<status status="PASS" start="2026-12-27T20:24:22.523260" elapsed="0.011768"/>
+</kw>
+<doc>Commits a temporary MTU drift, verifies drift, rolls back, and confirms clean state.</doc>
+<tag>netconf</tag>
+<tag>regression</tag>
+<status status="PASS" start="2026-12-27T20:24:22.522939" elapsed="0.012193"/>
+</test>
+<test id="s1-s1-t7" name="Verify Invalid NETCONF Payload Is Rejected" line="40">
+<kw name="Verify Invalid Payload Is Rejected" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.539290" level="INFO">COMMAND: &lt;edit-config invalid mtu=42&gt;
+&lt;config xmlns="urn:ietf:params:xml:ns:netconf:base:1.0"&gt;
+  &lt;interfaces xmlns="urn:naf:telecom:interfaces"&gt;
+    &lt;interface&gt;
+      &lt;name&gt;GigabitEthernet0/0/1&lt;/name&gt;
+      &lt;mtu&gt;42&lt;/mtu&gt;
+    &lt;/interface&gt;
+  &lt;/interfaces&gt;
+&lt;/config&gt;</msg>
+<msg time="2026-12-27T20:24:22.539405" level="INFO">OUTPUT (expected rejection): Invalid config payload: Interface 'GigabitEthernet0/0/1': mtu 42 outside allowed range 68..9216.</msg>
+<status status="PASS" start="2026-12-27T20:24:22.535664" elapsed="0.003783"/>
+</kw>
+<doc>Confirms an invalid MTU (&lt; 68) edit-config payload is rejected by validation.</doc>
+<tag>negative</tag>
+<tag>netconf</tag>
+<status status="PASS" start="2026-12-27T20:24:22.535312" elapsed="0.004215"/>
+</test>
+<test id="s1-s1-t8" name="Verify Negative YANG Constraints Reject Bad MTU VLAN And IP" line="45">
+<kw name="Verify Invalid Xml Constraints" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.543631" level="INFO">COMMAND: validate_interfaces_xml(mtu=50, vlan_id=100, ipv4=10.10.1.1/30)</msg>
+<msg time="2026-12-27T20:24:22.543760" level="INFO">OUTPUT: valid=False, errors=["Interface 'GigabitEthernet0/0/1': mtu 50 outside allowed range 68..9216."]</msg>
+<arg>50</arg>
+<arg>100</arg>
+<arg>10.10.1.1/30</arg>
+<status status="PASS" start="2026-12-27T20:24:22.539993" elapsed="0.003804"/>
+</kw>
+<kw name="Verify Invalid Xml Constraints" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.547677" level="INFO">COMMAND: validate_interfaces_xml(mtu=1500, vlan_id=5000, ipv4=10.10.1.1/30)</msg>
+<msg time="2026-12-27T20:24:22.547823" level="INFO">OUTPUT: valid=False, errors=["Interface 'GigabitEthernet0/0/1': vlan-id 5000 outside allowed range 1..4094."]</msg>
+<arg>1500</arg>
+<arg>5000</arg>
+<arg>10.10.1.1/30</arg>
+<status status="PASS" start="2026-12-27T20:24:22.543882" elapsed="0.003981"/>
+</kw>
+<kw name="Verify Invalid Xml Constraints" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.551961" level="INFO">COMMAND: validate_interfaces_xml(mtu=1500, vlan_id=100, ipv4=10.10.1.1)</msg>
+<msg time="2026-12-27T20:24:22.552071" level="INFO">OUTPUT: valid=False, errors=["Interface 'GigabitEthernet0/0/1': ipv4-address '10.10.1.1' must use CIDR notation."]</msg>
+<arg>1500</arg>
+<arg>100</arg>
+<arg>10.10.1.1</arg>
+<status status="PASS" start="2026-12-27T20:24:22.547952" elapsed="0.004158"/>
+</kw>
+<doc>Verifies out-of-range MTU, invalid VLAN ID, and non-CIDR IPv4 are flagged.</doc>
+<tag>negative</tag>
+<tag>yang</tag>
+<status status="PASS" start="2026-12-27T20:24:22.539674" elapsed="0.012540"/>
+</test>
+<test id="s1-s1-t9" name="Verify Interface Policy Compliance And Export Reports" line="52">
+<kw name="Run Compliance Checks" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.552865" level="INFO">COMMAND: evaluate_compliance(rules=data/compliance_rules.yaml)</msg>
+<msg time="2026-12-27T20:24:22.553635" level="INFO">OUTPUT:
+[PASS] GigabitEthernet0/0/1 :: require_description -&gt; UPLINK-TO-CORE-01
+[PASS] GigabitEthernet0/0/1 :: allowed_mtu_range -&gt; mtu=9000 (allowed 1500..9216)
+[PASS] GigabitEthernet0/0/1 :: reserved_vlan_ids -&gt; vlan_id=100
+[PASS] GigabitEthernet0/0/1 :: uplink_enabled -&gt; enabled=True
+[PASS] GigabitEthernet0/0/1 :: uplink_min_mtu -&gt; mtu=9000 (uplink min 9000)
+[PASS] GigabitEthernet0/0/2 :: require_description -&gt; ACCESS-MGMT-SEGMENT
+[PASS] GigabitEthernet0/0/2 :: allowed_mtu_range -&gt; mtu=1500 (allowed 1500..9216)
+[PASS] GigabitEthernet0/0/2 :: reserved_vlan_ids -&gt; vlan_id=200
+[PASS] Loopback0 :: require_description -&gt; ROUTER-ID-LOOPBACK
+[PASS] Loopback0 :: allowed_mtu_range -&gt; mtu=1500 (allowed 1500..9216)</msg>
+<arg>data/compliance_rules.yaml</arg>
+<status status="PASS" start="2026-12-27T20:24:22.552785" elapsed="0.000895"/>
+</kw>
+<kw name="Save Compliance Report" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.553805" level="INFO">COMMAND: export_compliance_report(output=reports/compliance_robot.csv)</msg>
+<msg time="2026-12-27T20:24:22.555604" level="INFO">OUTPUT: Saved compliance report to /home/runner/work/network_automation_framework/network_automation_framework/reports/compliance_robot.csv</msg>
+<msg time="2026-12-27T20:24:22.555690" level="INFO">${csv_path} = /home/runner/work/network_automation_framework/network_automation_framework/reports/compliance_robot.csv</msg>
+<var>${csv_path}</var>
+<arg>reports/compliance_robot.csv</arg>
+<status status="PASS" start="2026-12-27T20:24:22.553745" elapsed="0.001961"/>
+</kw>
+<kw name="Save Compliance Report" owner="NetworkKeywords">
+<msg time="2026-12-27T20:24:22.555836" level="INFO">COMMAND: export_compliance_report(output=reports/compliance_robot.xlsx)</msg>
+<msg time="2026-12-27T20:24:22.615471" level="INFO">OUTPUT: Saved compliance report to /home/runner/work/network_automation_framework/network_automation_framework/reports/compliance_robot.xlsx</msg>
+<msg time="2026-12-27T20:24:22.615615" level="INFO">${xlsx_path} = /home/runner/work/network_automation_framework/network_automation_framework/reports/compliance_robot.xlsx</msg>
+<var>${xlsx_path}</var>
+<arg>reports/compliance_robot.xlsx</arg>
+<status status="PASS" start="2026-12-27T20:24:22.555775" elapsed="0.059858"/>
+</kw>
+<kw name="Should Not Be Empty" owner="BuiltIn">
+<msg time="2026-12-27T20:24:22.616203" level="INFO">Length is 104.</msg>
+<arg>${csv_path}</arg>
+<doc>Verifies that the given item is not empty.</doc>
+<status status="PASS" start="2026-12-27T20:24:22.615767" elapsed="0.000468"/>
+</kw>
+<kw name="Should Not Be Empty" owner="BuiltIn">
+<msg time="2026-12-27T20:24:22.616490" level="INFO">Length is 105.</msg>
+<arg>${xlsx_path}</arg>
+<doc>Verifies that the given item is not empty.</doc>
+<status status="PASS" start="2026-12-27T20:24:22.616299" elapsed="0.000221"/>
+</kw>
+<doc>Evaluates YAML policy rules on running interfaces and exports CSV &amp; Excel reports.</doc>
+<tag>compliance</tag>
+<tag>regression</tag>
+<status status="PASS" start="2026-12-27T20:24:22.552401" elapsed="0.064197"/>
+</test>
+<kw name="Close Netconf Session" owner="NetworkKeywords" type="TEARDOWN">
+<msg time="2026-12-27T20:24:22.617114" level="INFO">COMMAND: &lt;close-session&gt;</msg>
+<msg time="2026-12-27T20:24:22.617138" level="INFO">OUTPUT: NETCONF session closed cleanly.</msg>
+<status status="PASS" start="2026-12-27T20:24:22.617057" elapsed="0.000104"/>
+</kw>
+<doc>End-to-end NETCONF, YANG, Drift Detection, Rollback, and Compliance suite (Robot Framework only).</doc>
+<status status="PASS" start="2026-12-27T20:24:22.007386" elapsed="0.609794"/>
+</suite>
+<status status="PASS" start="2026-12-27T20:24:21.984185" elapsed="0.633493"/>
+</suite>
+<statistics>
+<total>
+<stat pass="9" fail="0" skip="0">All Tests</stat>
+</total>
+<tag>
+<stat pass="1" fail="0" skip="0">compliance</stat>
+<stat pass="2" fail="0" skip="0">negative</stat>
+<stat pass="6" fail="0" skip="0">netconf</stat>
+<stat pass="4" fail="0" skip="0">regression</stat>
+<stat pass="3" fail="0" skip="0">smoke</stat>
+<stat pass="3" fail="0" skip="0">yang</stat>
+</tag>
+<suite>
+<stat name="Tests" id="s1" pass="9" fail="0" skip="0">Tests</stat>
+<stat name="Network Validation" id="s1-s1" pass="9" fail="0" skip="0">Tests.Network Validation</stat>
+</suite>
+</statistics>
+<errors>
+</errors>
+</robot>
