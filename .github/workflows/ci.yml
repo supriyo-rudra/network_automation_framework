@@ -23,6 +23,7 @@ jobs:
   robot-validation:
     name: Robot Framework NETCONF/YANG Validation
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       PYTHONPATH: src
       NAF_DEVICE_MODE: ${{ secrets.NAF_DEVICE_MODE || 'mock' }}
@@ -82,6 +83,7 @@ jobs:
           path: |
             reports/robot
             reports/email_body.html
+            reports/email_subject.txt
 
   build-report:
     name: Build Reports Hub & Docs
@@ -137,6 +139,7 @@ jobs:
     needs: [robot-validation]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Checkout scripts/ only (fast sparse checkout)
         uses: actions/checkout@v4
